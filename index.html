@@ -2309,31 +2309,45 @@ function obtenerCorrelativoGrupo(grupo) {
 // Crear icono del grupo
 function crearIconoGrupo(grupo) {
 
+    // Cantidad de tarjetas que todavía están pendientes
     const cantidadPendiente = grupo.tarjetas.filter(
         tarjeta => !visitados.includes(tarjeta.id)
     ).length;
 
+    // Obtener la tarjeta que se está trabajando actualmente
     const actual = obtenerClienteActual();
 
-    const esActual = actual &&
-        grupo.tarjetas.some(tarjeta =>
-            tarjeta.id === actual.id
-        );
+    // Comprobar si este grupo contiene la tarjeta actual
+    const esActual = Boolean(
+        actual &&
+        grupo.tarjetas.some(tarjeta => tarjeta.id === actual.id)
+    );
 
+    // Obtener el correlativo del grupo
     const numero = obtenerCorrelativoGrupo(grupo);
 
+    // Crear el icono del marcador
     return L.divIcon({
 
-        className: "",
+        className: "icono-grupo-cliente",
 
         html: `
             <div class="marker-grupo ${esActual ? "actual" : ""}">
-                ${numero}
+
+                <span class="marker-numero">
+                    ${numero}
+                </span>
+
                 ${
                     grupo.tarjetas.length > 1
-                        ? `<span class="marker-cantidad">${grupo.tarjetas.length}</span>`
+                        ? `
+                            <span class="marker-cantidad">
+                                ${grupo.tarjetas.length}
+                            </span>
+                        `
                         : ""
                 }
+
             </div>
         `,
 
