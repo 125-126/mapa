@@ -363,22 +363,45 @@ function activarCalles() {
    MARCADORES CON CORRELATIVO
 ========================================================== */
 
-function crearIconoGotita(numero) {
+function crearIcono(numero, estado = 'pendiente') {
+  const actual = estado === 'actual';
+  const visitado = estado === 'visitado';
+
+  const tamaño = actual ? 48 : 30;
+  const color = actual ? '#ed850c' : visitado ? '#159447' : '#1677d2';
+
+  const contenido = visitado
+    ? `<path d="M9 15 L13 19 L21 10" fill="none"
+         stroke="white" stroke-width="3"
+         stroke-linecap="round" stroke-linejoin="round"/>`
+    : actual
+      ? `<text x="24" y="30" text-anchor="middle"
+           font-size="16" font-weight="900" fill="white">${numero}</text>`
+      : '';
+
   return L.divIcon({
-    className: 'marcador-gotita',
+    className: 'marcador-cliente',
     html: `
-      <div style="width:38px;height:48px;position:relative;filter:drop-shadow(0 2px 3px #0007)">
-        <svg width="38" height="48" viewBox="0 0 38 48">
-          <path d="M19 1 C13 10 3 21 3 29 C3 39 10 46 19 46 C28 46 35 39 35 29 C35 21 25 10 19 1Z"
-            fill="#ed850c" stroke="#fff" stroke-width="2.5"/>
+      <div style="
+        width:${tamaño}px;
+        height:${tamaño}px;
+        border-radius:50%;
+        background:${color};
+        border:3px solid white;
+        box-shadow:0 2px 7px rgba(0,0,0,.45);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        box-sizing:border-box;
+      ">
+        <svg width="${actual ? 40 : 24}" height="${actual ? 40 : 24}"
+             viewBox="0 0 30 30">
+          ${contenido}
         </svg>
-        <span style="position:absolute;top:13px;left:0;width:38px;text-align:center;color:#fff;font-size:12px;font-weight:900">
-          ${numero}
-        </span>
       </div>`,
-    iconSize: [38, 48],
-    iconAnchor: [19, 46],
-    popupAnchor: [0, -43]
+    iconSize: [tamaño, tamaño],
+    iconAnchor: [tamaño / 2, tamaño / 2],
+    popupAnchor: [0, -tamaño / 2]
   });
 }
 
