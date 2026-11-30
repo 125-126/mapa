@@ -218,10 +218,7 @@ $('filterAll').addEventListener('click', () => cambiarFiltro('TODOS'));
 $('filterCAM').addEventListener('click', () => cambiarFiltro('CAM'));
 $('filterAFT').addEventListener('click', () => cambiarFiltro('AFT'));
 
-$('toggleClients').addEventListener('click', () => {
-  const oculto = $('clientList').classList.toggle('hidden');
-  $('toggleClients').textContent = oculto ? '👥 Mostrar clientes' : '👥 Ocultar clientes';
-});
+
 
 
 
