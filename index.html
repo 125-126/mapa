@@ -1459,6 +1459,17 @@ body {
     white-space: nowrap !important;
 }
 
+
+
+        .marcador-cliente-activo {
+    z-index: 10000 !important;
+    filter: drop-shadow(0 0 8px #ffcc00)
+            drop-shadow(0 3px 5px rgba(0, 0, 0, 0.8));
+    transform: scale(1.25);
+    transform-origin: center bottom;
+}
+
+
         
         
     </style>
@@ -2579,20 +2590,30 @@ marcador.bindPopup(
 );
 
 // Mostrar el nombre del cliente encima del marcador actual
+
+// Identificar si este grupo contiene al cliente actual
 const actual = obtenerClienteActual();
 
-if (
+const esActual = Boolean(
     actual &&
     grupo.tarjetas.some(t => t.id === actual.id)
-) {
+);
+
+// ELEVAR EL MARCADOR DEL CLIENTE ACTUAL
+// Los demás marcadores mantienen su posición normal.
+marcador.setZIndexOffset(esActual ? 10000 : 0);
+
+// Mostrar el nombre encima del correlativo actual
+if (esActual) {
 
     marcador.bindTooltip(
         actual.nombre,
         {
             permanent: true,
             direction: "top",
-            offset: [0, -23],
-            className: "nombre-cliente-mapa"
+            offset: [0, -30],
+            className: "nombre-cliente-mapa",
+            opacity: 1
         }
     );
 
@@ -2601,6 +2622,7 @@ if (
     marcador.unbindTooltip();
 
 }
+
     });
 }
 
