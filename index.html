@@ -2087,17 +2087,126 @@ function validarClientes() {
 
 
 
+
 /* =====================================================
-   12. PINTAR MARCADORES
+   12. MARCADORES CON SEPARACIÓN VISUAL
 ===================================================== */
 
+// Obtener todos los clientes que tienen coordenadas válidas
+function obtenerClientesConCoordenadas() {
+    return clientes.filter(cliente =>
+        Number.isFinite(cliente.lat) &&
+        Number.isFinite(cliente.lng) &&
+        cliente.lat >= -90 &&
+        cliente.lat <= 90 &&
+        cliente.lng >= -180 &&
+        cliente.lng <= 180
+    );
+}
+
+
+// Calcular posiciones visuales para los marcadores
+// Los clientes que comparten coordenadas se separan en círculo
+// SIN modificar las coordenadas originales del cliente.
+function calcularPosicionesVisuales() {
+
+    const clientesValidos = obtenerClientesConCoordenadas();
+
+    const grupos = {};
+
+    // Agrupar clientes que tienen el mismo punto geográfico
+    clientesValidos.forEach(cliente => {
+
+        const clave =
+            cliente.lat.toFixed(6) + "_" +
+            cliente.lng.toFixed(6);
+
+        if (!grupos[clave]) {
+            grupos[clave] = [];
+        }
+
+        grupos[clave].push(cliente);
+
+    });
+
+    const posiciones = {};
+
+    Object.values(grupos).forEach(grupo => {
+
+        // Un solo cliente: dejarlo en su ubicación real
+        if (grupo.length === 1) {
+
+            const cliente = grupo[0];
+
+            posiciones[cliente.id] = [
+                cliente.lat,
+                cliente.lng
+            ];
+
+            return;
+
+        }
+
+        // Centro geográfico original
+        const latCentro = grupo[0].lat;
+        const lngCentro = grupo[0].lng;
+
+        // Separación en píxeles
+        const radio = grupo.length <= 4 ? 42 : 52;
+
+        // Convertir el centro a coordenadas de pantalla
+        const centroPunto = map.project(
+            L.latLng(latCentro, lngCentro),
+            map.getZoom()
+        );
+
+        // Distribuir los clientes en círculo
+        grupo.forEach((cliente, index) => {
+
+            const angulo =
+                (2 * Math.PI * index / grupo.length) -
+                Math.PI / 2;
+
+            const desplazamientoX =
+                Math.cos(angulo) * radio;
+
+            const desplazamientoY =
+                Math.sin(angulo) * radio;
+
+            const puntoDesplazado = L.point(
+                centroPunto.x + desplazamientoX,
+                centroPunto.y + desplazamientoY
+            );
+
+            const coordenadaVisual = map.unproject(
+                puntoDesplazado,
+                map.getZoom()
+            );
+
+            posiciones[cliente.id] = [
+                coordenadaVisual.lat,
+                coordenadaVisual.lng
+            ];
+
+        });
+
+    });
+
+    return posiciones;
+
+}
+
+
+// Pintar marcadores
 function pintarMarcadores() {
 
     const actual = obtenerClienteActual();
 
+    const posicionesVisuales =
+        calcularPosicionesVisuales();
+
     clientes.forEach(cliente => {
 
-        // Verificar que el cliente tenga coordenadas válidas
         const tieneCoordenadas =
             Number.isFinite(cliente.lat) &&
             Number.isFinite(cliente.lng) &&
@@ -2106,25 +2215,22 @@ function pintarMarcadores() {
             cliente.lng >= -180 &&
             cliente.lng <= 180;
 
-        // Si no tiene coordenadas, no crear marcador
+        // Cliente sin coordenadas
         if (!tieneCoordenadas) {
 
-            console.warn(
-                "Cliente sin coordenadas:",
-                cliente.nombre,
-                "Tarjeta:",
-                cliente.tarjeta
-            );
-
-            // Si tenía un marcador anterior, eliminarlo
             if (marcadores[cliente.id]) {
+
                 map.removeLayer(marcadores[cliente.id]);
+
                 delete marcadores[cliente.id];
+
             }
 
             return;
+
         }
 
+        // Determinar estado
         let estado = "pending";
 
         if (visitados.includes(cliente.id)) {
@@ -2140,37 +2246,49 @@ function pintarMarcadores() {
 
         }
 
+        // Crear icono conservando el diseño actual
         const icono = crearIcono(
             cliente.id,
             estado
         );
 
+        // Posición visual separada, sin cambiar cliente.lat/lng
+        const posicion =
+            posicionesVisuales[cliente.id] ||
+            [cliente.lat, cliente.lng];
+
         if (marcadores[cliente.id]) {
 
-            // Actualizar marcador existente
+            // Actualizar icono y posición
             marcadores[cliente.id].setIcon(icono);
+
+            marcadores[cliente.id].setLatLng(posicion);
 
         } else {
 
-            // Crear marcador nuevo
+            // Crear marcador
             const marcador = L.marker(
-                [
-                    cliente.lat,
-                    cliente.lng
-                ],
+                posicion,
                 {
                     icon: icono
                 }
             ).addTo(map);
 
-            // Crear contenido del popup
+            // Popup
             const popup = document.createElement("div");
 
             const titulo = document.createElement("strong");
+
             titulo.textContent = cliente.nombre;
 
             const direccion = document.createElement("div");
+
             direccion.textContent = cliente.direccion;
+
+            const tarjeta = document.createElement("div");
+
+            tarjeta.textContent =
+                "Tarjeta: " + cliente.tarjeta;
 
             const estadoTexto = document.createElement("div");
 
@@ -2182,6 +2300,7 @@ function pintarMarcadores() {
                         : "Pendiente";
 
             popup.appendChild(titulo);
+            popup.appendChild(tarjeta);
             popup.appendChild(direccion);
             popup.appendChild(estadoTexto);
 
@@ -2194,6 +2313,31 @@ function pintarMarcadores() {
     });
 
 }
+
+
+// Reacomodar marcadores cuando cambie el zoom
+function recolocarMarcadores() {
+
+    const posiciones =
+        calcularPosicionesVisuales();
+
+    clientes.forEach(cliente => {
+
+        if (
+            marcadores[cliente.id] &&
+            posiciones[cliente.id]
+        ) {
+
+            marcadores[cliente.id].setLatLng(
+                posiciones[cliente.id]
+            );
+
+        }
+
+    });
+
+}
+
 
 
 
@@ -3645,6 +3789,21 @@ function ajustarMapa() {
         iniciarSistema();
 
 
+
+
+
+/* =====================================================
+   REACOMODAR MARCADORES AL CAMBIAR ZOOM
+===================================================== */
+
+map.on("zoomend", recolocarMarcadores);
+
+
+
+
+
+
+        
         /* =====================================================
            32. AJUSTAR TAMAÑO DEL MAPA
         ===================================================== */
