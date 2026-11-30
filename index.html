@@ -1401,6 +1401,24 @@ body {
 }
 
 
+/* NOMBRE DEL CLIENTE ENCIMA DEL MARCADOR ACTUAL */
+
+.nombre-cliente-mapa {
+    background: #10243b !important;
+    color: white !important;
+    border: 2px solid white !important;
+    border-radius: 9px !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,.35) !important;
+    white-space: nowrap !important;
+}
+
+.nombre-cliente-mapa::before {
+    border-top-color: #10243b !important;
+}
+
         
         
     </style>
@@ -1589,53 +1607,25 @@ body {
 
             <!-- BOTONES -->
 
-            <div class="navigation-buttons">
+<div class="navigation-buttons">
 
-                <button
-                    class="action-button button-start"
-                    id="startBtn"
-                    type="button"
-                    onclick="iniciarRecorrido()">
+    <button
+        class="action-button button-start"
+        id="startBtn"
+        type="button"
+        onclick="iniciarRecorrido()">
+        ▶ INICIAR RECORRIDO
+    </button>
 
-                    ▶ INICIAR RECORRIDO
+    <button
+        class="action-button button-gps"
+        id="gpsBtn"
+        type="button"
+        onclick="activarGPS()">
+        📍 ACTUALIZAR GPS
+    </button>
 
-                </button>
-
-
-                <button
-                    class="action-button button-gps"
-                    id="gpsBtn"
-                    type="button"
-                    onclick="activarGPS()">
-
-                    📍 ACTUALIZAR GPS
-
-                </button>
-
-
-                <button
-                    class="action-button button-voice"
-                    id="voiceBtn"
-                    type="button"
-                    onclick="activarVoz()">
-
-                    🔊 ACTIVAR VOZ
-
-                </button>
-
-
-                <button
-                    class="action-button button-finish"
-                    id="finishBtn"
-                    type="button"
-                    onclick="finalizarVisita()"
-                    disabled>
-
-                    ✓ CONFIRMAR VISITA
-
-                </button>
-
-            </div>
+</div>
 
 
             <!-- ESTADO GPS Y MENSAJES -->
@@ -1833,6 +1823,11 @@ function validarClientes() {
 
         let mapaInicializado = false;
 
+        let vozActiva = false;
+let recorridoDetenido = false;
+let ultimoClienteAnunciado = null;
+        
+
 
         /* =====================================================
            4. RECUPERAR VISITAS GUARDADAS
@@ -2010,25 +2005,41 @@ function validarClientes() {
            6. INDICACIONES POR VOZ
         ===================================================== */
 
-        function hablar(mensaje) {
+/* =====================================================
+   VOZ DE NAVEGACIÓN
+===================================================== */
 
-            if (!vozActiva) return;
+function hablar(mensaje) {
 
-            if (!("speechSynthesis" in window)) return;
+    if (!vozActiva) return;
 
-            window.speechSynthesis.cancel();
+    if (!("speechSynthesis" in window)) {
+        console.error("Este navegador no soporta voz.");
+        return;
+    }
 
-            const voz = new SpeechSynthesisUtterance(mensaje);
+    window.speechSynthesis.cancel();
 
-            voz.lang = "es-SV";
-            voz.rate = 0.95;
-            voz.pitch = 1;
-            voz.volume = 1;
+    const voz = new SpeechSynthesisUtterance(mensaje);
 
-            window.speechSynthesis.speak(voz);
+    // Voz en español
+    voz.lang = "es-MX";
+    voz.rate = 0.92;
+    voz.pitch = 1;
+    voz.volume = 1;
 
-        }
+    const voces = window.speechSynthesis.getVoices();
 
+    const vozEspanol = voces.find(v =>
+        v.lang.toLowerCase().startsWith("es")
+    );
+
+    if (vozEspanol) {
+        voz.voice = vozEspanol;
+    }
+
+    window.speechSynthesis.speak(voz);
+}
 
         /* =====================================================
            7. MAPA SATELITAL
@@ -2514,14 +2525,38 @@ function pintarMarcadores() {
         // las tarjetas asociadas a ese cliente.
         marcador.unbindPopup();
 
-        marcador.bindPopup(
-            crearPopupTarjetas(grupo),
-            {
-                maxWidth: 330,
-                closeButton: true,
-                autoPan: true
-            }
-        );
+marcador.bindPopup(
+    crearPopupTarjetas(grupo),
+    {
+        maxWidth: 330,
+        closeButton: true,
+        autoPan: true
+    }
+);
+
+// Mostrar el nombre del cliente encima del marcador actual
+const actual = obtenerClienteActual();
+
+if (
+    actual &&
+    grupo.tarjetas.some(t => t.id === actual.id)
+) {
+
+    marcador.bindTooltip(
+        actual.nombre,
+        {
+            permanent: true,
+            direction: "top",
+            offset: [0, -23],
+            className: "nombre-cliente-mapa"
+        }
+    );
+
+} else {
+
+    marcador.unbindTooltip();
+
+}
     });
 }
 
@@ -3598,74 +3633,102 @@ function ajustarMapa() {
            26. INICIAR RECORRIDO
         ===================================================== */
 
-        function iniciarRecorrido() {
+function iniciarRecorrido() {
 
-            const actual = obtenerClienteActual();
+    const actual = obtenerClienteActual();
 
+    if (!actual) {
+        mostrarMensaje("Ya completaste todas las visitas.", "success");
+        return;
+    }
 
-            if (!actual) {
+    if (recorridoIniciado) {
+        detenerRecorrido();
+        return;
+    }
 
-                mostrarMensaje(
-                    "Ya completaste todas las visitas.",
-                    "success"
-                );
+    recorridoIniciado = true;
+    recorridoDetenido = false;
+    vozActiva = true;
 
-                return;
+    const boton = elemento("startBtn");
 
-            }
+    boton.textContent = "⏸ DETENER RECORRIDO";
 
+    actualizarEstadoSistema(
+        "Navegación en curso",
+        "activo"
+    );
 
-            if (recorridoIniciado) {
+    actualizarPanel();
+    pintarMarcadores();
 
-                mostrarMensaje(
-                    "El recorrido ya está iniciado."
-                );
+    // Activar la voz desde el clic del usuario
+    hablar(
+        `Comenzamos el recorrido. Primera tarjeta. Cliente ${actual.nombre}.`
+    );
 
-                return;
+    mostrarInstruccion(
+        `PRIMER DESTINO: ${actual.nombre}. Buscando tu ubicación.`
+    );
 
-            }
+    mostrarMensaje(
+        `Dirigiéndote a ${actual.nombre}.`,
+        "success"
+    );
 
+    ultimoClienteAnunciado = actual.id;
 
-            recorridoIniciado = true;
+    activarGPS();
+}
 
+        
+function detenerRecorrido() {
 
-            const boton = elemento("startBtn");
+    recorridoIniciado = false;
+    recorridoDetenido = true;
 
-            boton.textContent =
-                "✓ RECORRIDO INICIADO";
+    cancelarSolicitudRuta();
 
-            boton.disabled = true;
+    if (ruta) {
+        map.removeLayer(ruta);
+        ruta = null;
+    }
 
+    pasosRuta = [];
+    pasoActual = 0;
 
-            actualizarEstadoSistema(
-                "Navegación en curso",
-                "activo"
-            );
+    if (watchGPS !== null) {
+        navigator.geolocation.clearWatch(watchGPS);
+        watchGPS = null;
+    }
 
+    seguimientoGPSActivo = false;
 
-            actualizarPanel();
+    window.speechSynthesis.cancel();
 
+    const boton = elemento("startBtn");
 
-            mostrarInstruccion(
-                "Obteniendo tu ubicación para comenzar la navegación."
-            );
+    boton.textContent = "▶ CONTINUAR RECORRIDO";
 
+    actualizarEstadoSistema(
+        "Recorrido detenido",
+        "advertencia"
+    );
 
-            mostrarMensaje(
-                "Recorrido iniciado. Buscando tu ubicación GPS..."
-            );
+    mostrarInstruccion(
+        "Recorrido detenido. Puedes continuarlo cuando estés listo."
+    );
 
+    mostrarMensaje(
+        "El recorrido está detenido. Tu progreso se conserva.",
+        "success"
+    );
 
-            hablar(
-                `Comenzamos el recorrido. Tu primer destino es ${actual.nombre}.`
-            );
+    actualizarPanel();
+}
 
-
-            activarGPS();
-
-        }
-
-
+        
         /* =====================================================
            27. CONFIRMAR VISITA
         ===================================================== */
@@ -3851,11 +3914,15 @@ if (
             );
 
 
-            hablar(
+ultimoClienteAnunciado = siguiente.id;
 
-                `Visita confirmada. Ahora dirígete a ${siguiente.nombre}.`
+hablar(
+    `Siguiente tarjeta. Cliente ${siguiente.nombre}. Dirígete a su ubicación.`
+);
 
-            );
+mostrarInstruccion(
+    `SIGUIENTE TARJETA: ${siguiente.nombre}. Calculando nueva ruta.`
+);
 
 
             navegarAlActual();
