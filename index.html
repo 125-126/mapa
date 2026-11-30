@@ -1342,6 +1342,9 @@ body {
 .popup-tarjetas {
     min-width: 245px;
     max-width: 310px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding-right: 5px;
 }
 
 .popup-tarjetas-titulo {
@@ -3714,6 +3717,13 @@ function ajustarMapa() {
             const visitasAnteriores = [...visitados];
 
             visitados.push(actual.id);
+            // Liberar la selección para avanzar al siguiente destino.
+if (
+    tarjetaSeleccionada &&
+    tarjetaSeleccionada.id === actual.id
+) {
+    tarjetaSeleccionada = null;
+}
 
 
             if (!guardarVisitas()) {
