@@ -2,171 +2,847 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Ruta de Clientes | Navegación</title>
 
-    <meta name="theme-color" content="#102b46">
-    <meta name="description" content="Navegación y gestión de cobros Santa Lucía 2">
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
-    <title>Navegación Santa Lucía 2</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #172033;
+}
 
-    <link rel="stylesheet" href="styles.css">
+header {
+    background: #0b1f3a;
+    color: white;
+    padding: 17px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h2 {
+    font-size: 19px;
+}
+
+.status {
+    font-size: 12px;
+    color: #a7f3d0;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 14px;
+}
+
+.stat {
+    background: white;
+    border-radius: 13px;
+    padding: 15px 8px;
+    text-align: center;
+    box-shadow: 0 2px 8px #0000000c;
+}
+
+.stat strong {
+    display: block;
+    font-size: 27px;
+    margin-bottom: 4px;
+}
+
+.stat span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.orange { color: #f97316; }
+.blue { color: #1677e8; }
+.green { color: #16a765; }
+
+.progress-container {
+    background: white;
+    margin: 0 14px 12px;
+    padding: 14px;
+    border-radius: 13px;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.progress {
+    height: 9px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #16a765;
+    width: 0%;
+    transition: .4s;
+}
+
+#map {
+    height: 55vh;
+    min-height: 350px;
+    width: 100%;
+    z-index: 1;
+}
+
+.navigation {
+    background: white;
+    margin: 12px;
+    border-radius: 17px;
+    padding: 17px;
+    box-shadow: 0 3px 12px #00000012;
+}
+
+.destination {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.destination-icon {
+    background: #fff0e4;
+    color: #f97316;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+}
+
+.destination-info {
+    flex: 1;
+}
+
+.destination-info h3 {
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+.destination-info p {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.route-details {
+    display: flex;
+    gap: 20px;
+    padding: 12px 0;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+}
+
+.route-details div {
+    flex: 1;
+}
+
+.route-details strong {
+    font-size: 18px;
+    display: block;
+}
+
+.route-details span {
+    font-size: 11px;
+    color: #64748b;
+}
+
+button {
+    border: none;
+    border-radius: 11px;
+    padding: 15px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+}
+
+.finish {
+    background: #16a765;
+    color: white;
+}
+
+.gps {
+    background: #0b1f3a;
+    color: white;
+    margin-top: 9px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.client-list {
+    padding: 12px;
+}
+
+.client-list h3 {
+    margin: 10px 0;
+}
+
+.client-item {
+    background: white;
+    padding: 13px;
+    border-radius: 11px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.client-number {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: white;
+    font-weight: bold;
+}
+
+.client-item div:nth-child(2) {
+    flex: 1;
+}
+
+.client-item small {
+    color: #64748b;
+}
+
+.marker {
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-weight: bold;
+    border: 3px solid white;
+    box-shadow: 0 3px 10px #0005;
+}
+
+.marker.actual {
+    width: 49px;
+    height: 49px;
+    background: #f97316;
+    font-size: 19px;
+    box-shadow: 0 0 0 5px #f9731640;
+}
+
+.marker.pending {
+    width: 32px;
+    height: 32px;
+    background: #1677e8;
+    font-size: 12px;
+}
+
+.marker.visited {
+    width: 32px;
+    height: 32px;
+    background: #16a765;
+    font-size: 17px;
+}
+
+footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 11px;
+    padding: 15px;
+}
+
+@media(min-width: 850px) {
+    .layout {
+        display: grid;
+        grid-template-columns: 1fr 380px;
+        gap: 15px;
+        padding: 15px;
+    }
+
+    #map {
+        height: 75vh;
+        border-radius: 15px;
+    }
+
+    .navigation {
+        margin: 0;
+    }
+
+    .client-list {
+        grid-column: 2;
+    }
+}
+</style>
 </head>
 
 <body>
 
-    <div id="map"></div>
+<header>
+    <div>
+        <h2>🗺️ Mi Ruta de Clientes</h2>
+        <div class="status">● Sistema de navegación activo</div>
+    </div>
+    <div>📍 GPS</div>
+</header>
 
-    <header class="top">
-        <div class="pill">
-            🧭 Ruta Santa Lucía 2
-            <small>Guía de navegación · CAM / AFT</small>
-        </div>
+<div class="dashboard">
 
-        <div class="pill" id="gpsBadge">
-            GPS: apagado
-        </div>
-    </header>
+    <div class="stat">
+        <strong class="orange" id="currentCount">1</strong>
+        <span>Cliente actual</span>
+    </div>
 
-    <!-- LISTADO DE CLIENTES -->
-    <aside id="clientList">
-        <div class="client-header">
-            <h3>CLIENTES</h3>
-            <span id="clientCount">0 clientes</span>
-            <button type="button" id="closeClientList">✕</button>
-        </div>
+    <div class="stat">
+        <strong class="blue" id="pendingCount">0</strong>
+        <span>Pendientes</span>
+    </div>
 
-        <div class="client-filters">
-            <button type="button" id="filterAll" class="filter active">
-                Todos
+    <div class="stat">
+        <strong class="green" id="visitedCount">0</strong>
+        <span>Visitados</span>
+    </div>
+
+</div>
+
+<div class="progress-container">
+    <div class="progress-info">
+        <strong>Progreso de visitas</strong>
+        <span id="progressText">0%</span>
+    </div>
+    <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+</div>
+
+<div class="layout">
+
+    <div>
+        <div id="map"></div>
+
+        <div class="navigation">
+
+            <div class="destination">
+                <div class="destination-icon">➤</div>
+
+                <div class="destination-info">
+                    <h3 id="destinationName">Buscando cliente...</h3>
+                    <p id="destinationAddress">Destino actual</p>
+                </div>
+            </div>
+
+            <div class="route-details">
+                <div>
+                    <strong id="distance">-- km</strong>
+                    <span>Distancia restante</span>
+                </div>
+
+                <div>
+                    <strong id="duration">-- min</strong>
+                    <span>Tiempo estimado</span>
+                </div>
+            </div>
+
+            <button class="finish" id="finishBtn"
+                onclick="finalizarVisita()">
+                ✓ FINALIZAR VISITA
             </button>
 
-            <button type="button" id="filterCAM" class="filter">
-                CAM
+            <button class="gps" onclick="activarGPS()">
+                📍 MI UBICACIÓN ACTUAL
             </button>
 
-            <button type="button" id="filterAFT" class="filter">
-                AFT
-            </button>
         </div>
+    </div>
 
-        <input
-            type="search"
-            id="searchClient"
-            placeholder="Buscar por nombre o tarjeta..."
-            autocomplete="off"
-        >
+    <div class="client-list">
+        <h3>📋 Lista de clientes</h3>
+        <div id="clientList"></div>
+    </div>
 
-        <div id="clientItems">
-            Cargando clientes...
-        </div>
+</div>
 
-        <div class="pending-header">
-            <h3>CLIENTES PENDIENTES</h3>
-            <span id="pendingCount">0</span>
-        </div>
+<footer>
+    Sistema de control y navegación de visitas
+</footer>
 
-        <div id="pendingItems">
-            No hay clientes pendientes.
-        </div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-        <div class="coordinate-actions">
-            <button type="button" id="captureGPS">
-                📍 Capturar coordenadas con GPS
-            </button>
+<script>
 
-            <button type="button" id="captureMap">
-                🗺 Marcar ubicación en el mapa
-            </button>
+// ===================================
+// 1. CLIENTES DE EJEMPLO
+// REEMPLAZAR POR TUS CLIENTES REALES
+// ===================================
 
-            <button type="button" id="cancelCapture" hidden>
-                Cancelar captura
-            </button>
+const clientes = [
+    {
+        id: 1,
+        nombre: "Cliente 1",
+        direccion: "Santa Tecla",
+        lat: 13.6769,
+        lng: -89.2797
+    },
+    {
+        id: 2,
+        nombre: "Cliente 2",
+        direccion: "Colonia Escalón",
+        lat: 13.7022,
+        lng: -89.2471
+    },
+    {
+        id: 3,
+        nombre: "Cliente 3",
+        direccion: "San Salvador",
+        lat: 13.6929,
+        lng: -89.2182
+    },
+    {
+        id: 4,
+        nombre: "Cliente 4",
+        direccion: "Antiguo Cuscatlán",
+        lat: 13.6649,
+        lng: -89.2531
+    },
+    {
+        id: 5,
+        nombre: "Cliente 5",
+        direccion: "Santa Tecla",
+        lat: 13.6805,
+        lng: -89.2850
+    }
+];
 
-            <button type="button" id="exportCoordinates">
-                ⬇ Exportar coordenadas
-            </button>
+// ===================================
+// 2. ESTADO Y MAPA
+// ===================================
 
-            <button type="button" id="importCoordinates">
-                ⬆ Importar respaldo
-            </button>
+let visitados = JSON.parse(
+    localStorage.getItem("clientesVisitados") || "[]"
+);
 
-            <input
-                type="file"
-                id="coordinateFile"
-                accept=".json,application/json"
-                hidden
-            >
-        </div>
-    </aside>
+let ubicacionUsuario = null;
+let marcadores = {};
+let ruta = null;
+let destinoActual = null;
+let posicionGPS = null;
 
-    <button type="button" id="toggleClients">
-        ☰ CLIENTES
-    </button>
+const map = L.map('map').setView(
+    [13.6769, -89.2797], 13
+);
 
-    <!-- PANEL DE NAVEGACIÓN -->
-    <section class="panel">
+L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        attribution: '&copy; OpenStreetMap'
+    }
+).addTo(map);
 
-        <div class="status" id="status">
-            Listo para iniciar
-        </div>
+let iconoGPS = L.divIcon({
+    className: '',
+    html: `<div style="
+        width:19px;
+        height:19px;
+        background:#2563eb;
+        border:4px solid white;
+        border-radius:50%;
+        box-shadow:0 0 0 8px #2563eb40;">
+    </div>`,
+    iconSize: [19,19],
+    iconAnchor: [9,9]
+});
 
-        <h2 id="destName">
-            Seleccioná un cliente
-        </h2>
+// ===================================
+// 3. OBTENER CLIENTE ACTUAL
+// ===================================
 
-        <p id="instruction">
-            Presioná iniciar navegación para obtener tu ubicación GPS
-            y calcular la ruta hacia el cliente seleccionado.
-        </p>
+function obtenerClienteActual() {
+    return clientes.find(
+        c => !visitados.includes(c.id)
+    );
+}
 
-        <div class="metrics">
-            <span id="distance">Distancia: —</span>
-            <span id="duration">Tiempo: —</span>
-            <span id="speed">Velocidad: —</span>
-        </div>
+// ===================================
+// 4. CREAR MARCADORES
+// ===================================
 
-        <div class="actions">
-            <button type="button" class="btn" id="start">
-                ▶ INICIAR NAVEGACIÓN
-            </button>
+function crearIcono(numero, estado) {
 
-            <button type="button" class="btn alt" id="next" disabled>
-                SIGUIENTE CLIENTE
-            </button>
+    let contenido = estado === 'visited'
+        ? '✓'
+        : numero;
 
-            <button type="button" class="btn stop" id="stop" disabled>
-                DETENER
-            </button>
-        </div>
-    </section>
+    return L.divIcon({
+        className: '',
+        html: `<div class="marker ${estado}">
+            ${contenido}
+        </div>`,
+        iconSize: estado === 'actual'
+            ? [49,49]
+            : [32,32],
+        iconAnchor: estado === 'actual'
+            ? [24,24]
+            : [16,16]
+    });
+}
 
-    <!-- HERRAMIENTAS DEL MAPA -->
-    <nav class="maptools">
-        <button type="button" class="fab" id="center">
-            ◎ Mi ubicación
-        </button>
+function pintarMarcadores() {
 
-        <button type="button" class="fab" id="sat">
-            🛰 Satélite
-        </button>
+    clientes.forEach((cliente, index) => {
 
-        <button type="button" class="fab" id="streets">
-            🗺 Calles
-        </button>
+        const actual = obtenerClienteActual();
 
-        <button type="button" class="fab" id="sound">
-            🔊 Voz activada
-        </button>
-    </nav>
+        let estado;
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="app.js"></script>
+        if (visitados.includes(cliente.id)) {
+            estado = 'visited';
+        } else if (actual && actual.id === cliente.id) {
+            estado = 'actual';
+        } else {
+            estado = 'pending';
+        }
+
+        const icono = crearIcono(
+            cliente.id,
+            estado
+        );
+
+        if (marcadores[cliente.id]) {
+            marcadores[cliente.id].setIcon(icono);
+        } else {
+
+            const marker = L.marker(
+                [cliente.lat, cliente.lng],
+                { icon: icono }
+            ).addTo(map);
+
+            marker.bindPopup(
+                `<strong>${cliente.nombre}</strong><br>
+                ${cliente.direccion}`
+            );
+
+            marcadores[cliente.id] = marker;
+        }
+    });
+}
+
+// ===================================
+// 5. ACTUALIZAR PANEL
+// ===================================
+
+function actualizarPanel() {
+
+    const actual = obtenerClienteActual();
+
+    const pendientes = clientes.length - visitados.length;
+
+    document.getElementById('currentCount').textContent =
+        actual ? actual.id : '✓';
+
+    document.getElementById('pendingCount').textContent =
+        pendientes;
+
+    document.getElementById('visitedCount').textContent =
+        visitados.length;
+
+    const porcentaje = clientes.length
+        ? Math.round(visitados.length / clientes.length * 100)
+        : 100;
+
+    document.getElementById('progressText').textContent =
+        porcentaje + '%';
+
+    document.getElementById('progressBar').style.width =
+        porcentaje + '%';
+
+    const lista = document.getElementById('clientList');
+
+    lista.innerHTML = '';
+
+    clientes.forEach(cliente => {
+
+        const visitado = visitados.includes(cliente.id);
+
+        const esActual = actual && actual.id === cliente.id;
+
+        const color = visitado
+            ? '#16a765'
+            : esActual
+                ? '#f97316'
+                : '#1677e8';
+
+        const simbolo = visitado
+            ? '✓'
+            : cliente.id;
+
+        const estado = visitado
+            ? 'Visitado'
+            : esActual
+                ? 'Visitar ahora'
+                : 'Pendiente';
+
+        lista.innerHTML += `
+            <div class="client-item"
+                style="${esActual ? 'border:2px solid #f97316' : ''}">
+
+                <div class="client-number"
+                    style="background:${color}">
+                    ${simbolo}
+                </div>
+
+                <div>
+                    <strong>${cliente.nombre}</strong><br>
+                    <small>${cliente.direccion}</small>
+                </div>
+
+                <small style="color:${color};font-weight:bold">
+                    ${estado}
+                </small>
+
+            </div>
+        `;
+    });
+
+    const boton = document.getElementById('finishBtn');
+
+    boton.disabled = !actual;
+
+    if (!actual) {
+        document.getElementById('destinationName').textContent =
+            '¡Ruta completada!';
+
+        document.getElementById('destinationAddress').textContent =
+            'Todos los clientes fueron visitados';
+
+        document.getElementById('distance').textContent = '0 km';
+        document.getElementById('duration').textContent = '0 min';
+    }
+}
+
+// ===================================
+// 6. NAVEGAR AL CLIENTE ACTUAL
+// ===================================
+
+async function navegarAlActual() {
+
+    const actual = obtenerClienteActual();
+
+    if (!actual) {
+        destinoActual = null;
+
+        if (ruta) {
+            map.removeLayer(ruta);
+            ruta = null;
+        }
+
+        actualizarPanel();
+        return;
+    }
+
+    destinoActual = actual;
+
+    document.getElementById('destinationName').textContent =
+        actual.nombre;
+
+    document.getElementById('destinationAddress').textContent =
+        actual.direccion;
+
+    pintarMarcadores();
+    actualizarPanel();
+
+    const origen = ubicacionUsuario || {
+        lat: map.getCenter().lat,
+        lng: map.getCenter().lng
+    };
+
+    // Ruta real mediante OSRM
+
+    const url =
+        `https://router.project-osrm.org/route/v1/driving/` +
+        `${origen.lng},${origen.lat};` +
+        `${actual.lng},${actual.lat}` +
+        `?overview=full&geometries=geojson`;
+
+    try {
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!data.routes || !data.routes.length) {
+            throw new Error('Ruta no encontrada');
+        }
+
+        // Evitar mostrar una ruta antigua
+        if (destinoActual?.id !== actual.id) return;
+
+        const resultado = data.routes[0];
+
+        if (ruta) map.removeLayer(ruta);
+
+        ruta = L.geoJSON(resultado.geometry, {
+            style: {
+                color: '#1677e8',
+                weight: 6,
+                opacity: 0.85
+            }
+        }).addTo(map);
+
+        document.getElementById('distance').textContent =
+            (resultado.distance / 1000).toFixed(1) + ' km';
+
+        document.getElementById('duration').textContent =
+            Math.ceil(resultado.duration / 60) + ' min';
+
+        const bounds = L.latLngBounds(
+            [origen.lat, origen.lng],
+            [actual.lat, actual.lng]
+        );
+
+        map.fitBounds(bounds, { padding: [45,45] });
+
+    } catch (error) {
+
+        console.error('Error calculando ruta:', error);
+
+        document.getElementById('distance').textContent =
+            'No disponible';
+
+        document.getElementById('duration').textContent =
+            'No disponible';
+    }
+}
+
+// ===================================
+// 7. FINALIZAR VISITA
+// ===================================
+
+function finalizarVisita() {
+
+    const actual = obtenerClienteActual();
+
+    if (!actual) return;
+
+    const confirmar = confirm(
+        `¿Confirmas que visitaste a ${actual.nombre}?`
+    );
+
+    if (!confirmar) return;
+
+    // Guardar cliente visitado
+    visitados.push(actual.id);
+
+    localStorage.setItem(
+        'clientesVisitados',
+        JSON.stringify(visitados)
+    );
+
+    // Actualizar colores
+    pintarMarcadores();
+
+    // Actualizar estadísticas
+    actualizarPanel();
+
+    if (!obtenerClienteActual()) {
+
+        if (ruta) {
+            map.removeLayer(ruta);
+            ruta = null;
+        }
+
+        alert('🎉 ¡Excelente! Has completado todas las visitas.');
+
+        return;
+    }
+
+    // Activar automáticamente el siguiente
+    navegarAlActual();
+}
+
+// ===================================
+// 8. GPS EN TIEMPO REAL
+// ===================================
+
+function activarGPS() {
+
+    if (!navigator.geolocation) {
+        alert('Tu navegador no soporta GPS.');
+        return;
+    }
+
+    navigator.geolocation.watchPosition(
+
+        position => {
+
+            ubicacionUsuario = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            };
+
+            if (!posicionGPS) {
+
+                posicionGPS = L.marker(
+                    [ubicacionUsuario.lat, ubicacionUsuario.lng],
+                    { icon: iconoGPS }
+                ).addTo(map);
+
+            } else {
+
+                posicionGPS.setLatLng([
+                    ubicacionUsuario.lat,
+                    ubicacionUsuario.lng
+                ]);
+            }
+
+            // Actualizar ruta cuando cambia la posición
+            navegarAlActual();
+
+        },
+
+        error => {
+
+            alert(
+                'No se pudo obtener tu ubicación. ' +
+                'Verifica que tengas activado el GPS.'
+            );
+
+            console.error(error);
+        },
+
+        {
+            enableHighAccuracy: true,
+            maximumAge: 5000,
+            timeout: 15000
+        }
+    );
+}
+
+// ===================================
+// 9. INICIAR SISTEMA
+// ===================================
+
+pintarMarcadores();
+actualizarPanel();
+navegarAlActual();
+
+</script>
 
 </body>
 </html>
