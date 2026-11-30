@@ -88,24 +88,63 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
 
-const ubicados = clientes.filter(c => Number.isFinite(c.lat) && Number.isFinite(c.lon));
-let filtroEmpresa = 'TODOS';
-let clienteSeleccionado = ubicados[0] || null;
-let indiceDestino = clienteSeleccionado ? ubicados.indexOf(clienteSeleccionado) : -1;
-let watchId = null;
-let posicionActual = null;
-let marcadorUsuario = null;
-let circuloPrecision = null;
-let lineaRuta = null;
-let capaActual = 'sat';
-let vozActiva = true;
-let navegando = false;
-let pasosRuta = [];
-let ultimoPasoHablado = -1;
-let ultimoOrigenRuta = null;
-let ultimaSolicitudRuta = 0;
-let solicitudEnCurso = false;
-let ultimoErrorRuta = '';
+
+/* =========================================
+   ORDEN DE VISITA Y CORRELATIVOS
+   Primero AFT y después CAM por orden_bloque
+========================================= */
+
+const ORDEN_TARJETAS = [
+  // AFT: ruta 247
+  '15696', '24534',
+
+  // CAM: ruta 1166
+  '1172214', '1173123', '1209282', '1194076',
+  '1166255', '1196302', '1205182', '1160159',
+  '1203953', '1143386', '1156064', '1157250',
+  '1209635', '1209601', '1168928', '1168923',
+  '1209628', '1194884', '1168922', '1200572',
+  '1178511', '1136342', '1209602', '1209637',
+  '1209603', '1135795', '1205703', '1157237',
+  '1193712', '1209634', '1209636', '1209604',
+  '1209605', '1185939', '1194533', '1162207',
+  '1181629', '1194537', '1185934', '1185937',
+  '1208496', '1204750', '1198400', '1194886',
+  '1198106', '1194532', '1208185', '1195525',
+  '1185930', '1198401', '1194885', '1201325',
+  '1194883', '1195203', '1209633', '1207791',
+  '1209281', '1186735', '1206475', '1209606',
+  '1194872', '1157663', '1178532', '1182241',
+  '1178539', '1182240'
+];
+
+const posicionTarjeta = new Map(
+  ORDEN_TARJETAS.map((tarjeta, i) => [tarjeta, i])
+);
+
+// Ordenar los clientes según la secuencia de visita.
+// Los registros adicionales que no estén en la lista
+// quedan al final, sin perder sus datos.
+clientes.sort((a, b) => {
+  const pa = posicionTarjeta.get(String(a.tarjeta));
+  const pb = posicionTarjeta.get(String(b.tarjeta));
+
+  if (pa !== undefined && pb !== undefined) return pa - pb;
+  if (pa !== undefined) return -1;
+  if (pb !== undefined) return 1;
+
+  return 0;
+});
+
+// Correlativo visible para cada cliente
+clientes.forEach((c, i) => {
+  c.correlativo = i + 1;
+});
+
+const ubicados = clientes.filter(c =>
+  Number.isFinite(c.lat) && Number.isFinite(c.lon)
+);
+
 
 // MAPA Y CAPAS
 const map = L.map('map', { zoomControl: true }).setView([13.8338, -89.4275], 16);
