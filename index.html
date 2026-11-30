@@ -1,33 +1,906 @@
+
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Navegación Santa Lucía 2</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
-*{box-sizing:border-box}html,body,#map{margin:0;width:100%;height:100%;font-family:Arial,sans-serif}#map{position:fixed;inset:0;background:#172b3a}.top{position:fixed;z-index:1000;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.pill,.panel,.fab{pointer-events:auto;background:#102b46ed;color:white;border:1px solid #ffffff38;border-radius:12px;box-shadow:0 3px 14px #0005}.pill{padding:10px 14px;font-weight:bold}.pill small{display:block;font-weight:normal;color:#d9e7f4;margin-top:3px}.panel{position:fixed;z-index:1000;left:12px;right:12px;bottom:12px;max-width:620px;margin:auto;padding:14px}.status{font-size:12px;color:#a9d6ff;text-transform:uppercase;letter-spacing:.07em}.panel h2{font-size:19px;margin:5px 0}.panel p{font-size:14px;line-height:1.35;margin:6px 0 12px;color:#e4edf5}.metrics{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:9px;padding:12px 14px;background:#16a05a;color:white;font-weight:bold;cursor:pointer}.btn.alt{background:#315b7d}.btn.stop{background:#a83b3b}.btn:disabled{opacity:.45}.maptools{position:fixed;z-index:1000;right:10px;top:70px;display:flex;flex-direction:column;gap:7px}.fab{padding:10px 12px;font-weight:bold;cursor:pointer}.leaflet-control-zoom{margin-top:125px!important}.leaflet-popup-content{line-height:1.5}@media(max-width:560px){.panel{left:8px;right:8px;bottom:8px;padding:12px}.panel h2{font-size:17px}.btn{padding:11px 12px;font-size:12px}.top{top:8px;left:8px;right:8px}.pill{font-size:13px}.maptools{right:8px;top:62px}}
-</style></head><body>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#102b46">
+<title>Navegación Santa Lucía 2</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+*{box-sizing:border-box}
+html,body,#map{margin:0;width:100%;height:100%;font-family:Arial,sans-serif}
+#map{position:fixed;inset:0;background:#172b3a}
+
+.top{
+ position:fixed;z-index:1000;top:10px;left:10px;right:10px;
+ display:flex;justify-content:space-between;gap:8px;pointer-events:none
+}
+.pill,.panel,.fab{
+ pointer-events:auto;background:#102b46ed;color:white;
+ border:1px solid #ffffff38;border-radius:12px;
+ box-shadow:0 3px 14px #0005
+}
+.pill{padding:10px 14px;font-weight:bold}
+.pill small{display:block;font-weight:normal;color:#d9e7f4;margin-top:3px}
+.panel{
+ position:fixed;z-index:1000;left:12px;right:12px;bottom:12px;
+ max-width:620px;margin:auto;padding:14px
+}
+.status{font-size:12px;color:#a9d6ff;text-transform:uppercase;letter-spacing:.07em}
+.panel h2{font-size:19px;margin:5px 0}
+.panel p{font-size:14px;line-height:1.4;margin:6px 0 12px;color:#e4edf5}
+.metrics{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0 12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+ border:0;border-radius:9px;padding:12px 14px;background:#16a05a;
+ color:white;font-weight:bold;cursor:pointer
+}
+.btn.alt{background:#315b7d}
+.btn.stop{background:#a83b3b}
+.btn:disabled{opacity:.45}
+.maptools{
+ position:fixed;z-index:1000;right:10px;top:70px;
+ display:flex;flex-direction:column;gap:7px
+}
+.fab{
+ padding:10px 12px;font-weight:bold;cursor:pointer
+}
+.leaflet-control-zoom{margin-top:125px!important}
+.leaflet-popup-content{line-height:1.5}
+
+@media(max-width:560px){
+ .panel{left:8px;right:8px;bottom:8px;padding:12px}
+ .panel h2{font-size:17px}
+ .btn{padding:11px 12px;font-size:12px}
+ .top{top:8px;left:8px;right:8px}
+ .pill{font-size:13px;padding:9px 10px}
+ .maptools{right:8px;top:62px}
+}
+</style>
+</head>
+
+<body>
+
 <div id="map"></div>
-<div class="top"><div class="pill">🧭 Ruta Santa Lucía 2<small>Guía de navegación propia · CAM / AFT</small></div><div class="pill" id="gpsBadge">GPS: apagado</div></div>
-<section class="panel"><div class="status" id="status">Listo para iniciar</div><h2 id="destName">Primer cliente</h2><p id="instruction">Presioná “Iniciar navegación”. El navegador solicitará permiso para usar tu GPS y trazará el camino hasta el cliente.</p><div class="metrics"><span id="distance">Distancia: —</span><span id="duration">Tiempo: —</span><span id="speed">Velocidad: —</span></div><div class="actions"><button class="btn" id="start">▶ INICIAR NAVEGACIÓN</button><button class="btn alt" id="next" disabled>SIGUIENTE CLIENTE</button><button class="btn stop" id="stop" disabled>DETENER</button></div></section>
-<div class="maptools"><button class="fab" id="center">◎ Mi ubicación</button><button class="fab" id="sat">🛰 Satélite</button><button class="fab" id="streets">Calles</button><button class="fab" id="sound">🔊 Voz activada</button></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
-const clientes=[{"fecha": "26/10/2026", "tarjeta": "1135795", "nombre": "SILVIA MARICELA SANCHEZ", "telefono": "", "saldo": 2.0, "lat": 13.8351029, "lon": -89.4310823, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1136342", "nombre": "JULIA GOMEZ", "telefono": "7805-6391", "saldo": 19.0, "lat": 13.8345719, "lon": -89.4322591, "empresa": "CAM"}, {"fecha": "13/3/2023", "tarjeta": "1143386", "nombre": "CECILIA GUADALUPE", "telefono": "60425111", "saldo": 22.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "09/1/2023", "tarjeta": "1156064", "nombre": "MARIA DE LOS ANGELES COLINDRES", "telefono": "7787-0949", "saldo": 27.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1157237", "nombre": "HIVET HERLINDA VARTO", "telefono": "7815-9106", "saldo": 14.0, "lat": 13.8312454, "lon": -89.427142, "empresa": "CAM"}, {"fecha": "18/3/2024", "tarjeta": "1157250", "nombre": "MARIA MANZANARES", "telefono": "7623-1175", "saldo": 48.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "27/2/2023", "tarjeta": "1157663", "nombre": "EDWIN ROMERO", "telefono": "61298850", "saldo": 43.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "11/9/2023", "tarjeta": "1160159", "nombre": "PAOLA HERNANDEZ PINEDA", "telefono": "7503-6134", "saldo": 71.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "02/9/2024", "tarjeta": "1162207", "nombre": "ANTONIO LEAL FLORES", "telefono": "6020-4941", "saldo": 18.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "31/12/2023", "tarjeta": "1166255", "nombre": "MARITZA BARRERA VASQUEZ", "telefono": "6066-3667", "saldo": 50.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "25/3/2024", "tarjeta": "1168922", "nombre": "ASTRID MENDEZ", "telefono": "6442-3312", "saldo": 82.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "30/6/2025", "tarjeta": "1168923", "nombre": "TATIANA MARTINEZ", "telefono": "", "saldo": 22.0, "lat": 13.8320729, "lon": -89.4326281, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1168928", "nombre": "VERONICA FLORES", "telefono": "7684-4994", "saldo": 147.0, "lat": 13.8319505, "lon": -89.4325096, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1172214", "nombre": "ALBERTO GARCIA", "telefono": "", "saldo": 37.0, "lat": 13.8354847, "lon": -89.4353035, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1173123", "nombre": "ANGELICA MERCADO", "telefono": "", "saldo": 24.0, "lat": 13.8354227, "lon": -89.4353475, "empresa": "CAM"}, {"fecha": "05/10/2026", "tarjeta": "1178511", "nombre": "CARINA GOMEZ", "telefono": "", "saldo": 15.0, "lat": 13.834529, "lon": -89.4323919, "empresa": "CAM"}, {"fecha": "15/6/2026", "tarjeta": "1178532", "nombre": "IRSA SARAI FLORES", "telefono": "7700-0017", "saldo": 26.0, "lat": 13.8269999, "lon": -89.4232967, "empresa": "CAM"}, {"fecha": "15/6/2026", "tarjeta": "1178539", "nombre": "FERNANDO JOSE HERNANDEZ", "telefono": "", "saldo": 32.0, "lat": 13.8270001, "lon": -89.4232986, "empresa": "CAM"}, {"fecha": "05/10/2026", "tarjeta": "1181629", "nombre": "RAFAEL LOPEZ", "telefono": "76358272", "saldo": 59.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "15/6/2026", "tarjeta": "1182240", "nombre": "ISABEL CASERES", "telefono": "", "saldo": 53.0, "lat": 13.8269966, "lon": -89.4232965, "empresa": "CAM"}, {"fecha": "23/3/2026", "tarjeta": "1182241", "nombre": "ISAAC JACOBO FLORES", "telefono": "75953161", "saldo": 35.0, "lat": 13.8269635, "lon": -89.4233027, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1185930", "nombre": "DOLORES BONILLA", "telefono": "61574086", "saldo": 19.0, "lat": 13.8333333, "lon": -89.4198134, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1185934", "nombre": "ROSA DALILA LOPEZ", "telefono": "72431075", "saldo": 43.0, "lat": 13.8320661, "lon": -89.4251764, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1185937", "nombre": "IRMA GUADALUPE AMAYA", "telefono": "71976562", "saldo": 6.0, "lat": 13.8315841, "lon": -89.4241724, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1185939", "nombre": "CRUZ ROMERO", "telefono": "", "saldo": 22.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1186735", "nombre": "VICTOR ALEXANDER TRUJILLO", "telefono": "7553-9796", "saldo": 33.0, "lat": 13.8292279, "lon": -89.422018, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1193712", "nombre": "MARIO GUSMAN", "telefono": "76484819", "saldo": 38.0, "lat": 13.8337674, "lon": -89.4272842, "empresa": "CAM"}, {"fecha": "14/9/2026", "tarjeta": "1194076", "nombre": "MARIA HERNANDEZ", "telefono": "75381016", "saldo": 44.0, "lat": 13.8355085, "lon": -89.4353281, "empresa": "CAM"}, {"fecha": "19/10/2026", "tarjeta": "1194532", "nombre": "ROXANA RAMIREZ", "telefono": "7493-3355", "saldo": 15.0, "lat": 13.8340078, "lon": -89.4207641, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1194533", "nombre": "ANA CRUZ", "telefono": "", "saldo": 5.0, "lat": 13.8333912, "lon": -89.4266575, "empresa": "CAM"}, {"fecha": "05/10/2026", "tarjeta": "1194537", "nombre": "RAFAEL LOPEZ", "telefono": "76558272", "saldo": 165.0, "lat": 13.837837837837839, "lon": -89.42422919923985, "empresa": "CAM"}, {"fecha": "04/5/2026", "tarjeta": "1195525", "nombre": "CECILIA RAMIREZ", "telefono": "", "saldo": 51.0, "lat": 13.8340102, "lon": -89.4207662, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1194872", "nombre": "CECILIA MORENO", "telefono": "7917-4197", "saldo": 8.0, "lat": 13.8291647, "lon": -89.4232862, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1194883", "nombre": "MILEYDI ARTIAGA", "telefono": "6454-4359", "saldo": 20.0, "lat": 13.8284191, "lon": -89.4186614, "empresa": "CAM"}, {"fecha": "06/4/2026", "tarjeta": "1194884", "nombre": "YESSENIA ELIZABETH VASQUEZ", "telefono": "7273-6661", "saldo": 57.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1194885", "nombre": "HUGO GONZALEZ", "telefono": "6004-1029", "saldo": 10.0, "lat": 13.837837837837839, "lon": -89.42422919923985, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1194886", "nombre": "MAYERLI PEREDOMO", "telefono": "6082-3740", "saldo": 25.0, "lat": 13.8317328, "lon": -89.4211966, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1196302", "nombre": "ESTER GALLARDO", "telefono": "7665-2354", "saldo": 36.0, "lat": 13.8347477, "lon": -89.4337962, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1195203", "nombre": "SAILVIA MARTINEZ", "telefono": "6921-0071", "saldo": 14.0, "lat": 13.8293289, "lon": -89.4219861, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1198106", "nombre": "ANDREA RAMIREZ", "telefono": "", "saldo": 3.0, "lat": 13.8340081, "lon": -89.4207627, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1198400", "nombre": "KAREN QUIJADA", "telefono": "7739-6329", "saldo": 14.0, "lat": 13.837837837837839, "lon": -89.42422919923985, "empresa": "CAM"}, {"fecha": "28/9/2026", "tarjeta": "1198401", "nombre": "MARIELOS SEGURA", "telefono": "78177176", "saldo": 38.0, "lat": 13.8340031, "lon": -89.419374, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1199456", "nombre": "EVANGELINA HERNANDEZ", "telefono": "7058-7626", "saldo": 27.0, "lat": 13.8348314, "lon": -89.4310923, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1200572", "nombre": "YOSELIN GOMEZ", "telefono": "", "saldo": 4.0, "lat": 13.8345238, "lon": -89.4323919, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1211452", "nombre": "ESTER GALLARDO", "telefono": "7661-2354", "saldo": 21.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1201325", "nombre": "PEDRO ACEVEDO MENJIVAR", "telefono": "70831374", "saldo": 7.0, "lat": 13.8301283, "lon": -89.4198626, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1203953", "nombre": "ELSI GUARDADO", "telefono": "7916-2558", "saldo": 28.0, "lat": 13.8350962, "lon": -89.434501, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1205182", "nombre": "MARIA CRUZ", "telefono": "76652359", "saldo": 14.0, "lat": 13.8347522, "lon": -89.4338032, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1204750", "nombre": "BEATRIZ QUIJADA", "telefono": "60059837", "saldo": 11.0, "lat": 13.8311103, "lon": -89.4218496, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1205703", "nombre": "EVANGELINA HERNANDEZ", "telefono": "7058-7626", "saldo": 123.0, "lat": 13.8348314, "lon": -89.4310923, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1206475", "nombre": "GONZALO GUTIERREZ", "telefono": "7945-3609", "saldo": 27.0, "lat": 13.8282532, "lon": -89.4220652, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1207791", "nombre": "KARLA EUGENIA FLAMENCO", "telefono": "7007-2790", "saldo": 55.0, "lat": 13.8293781, "lon": -89.4220233, "empresa": "CAM"}, {"fecha": "19/10/2026", "tarjeta": "1208185", "nombre": "VICTOR RAMIRES", "telefono": "", "saldo": 31.0, "lat": 13.8339943, "lon": -89.4207564, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1208496", "nombre": "SANDRA GARCIA", "telefono": "6036-4338", "saldo": 80.0, "lat": 13.837837837837839, "lon": -89.42422919923985, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1209281", "nombre": "ERMELINDA SAGETH", "telefono": "68476161", "saldo": 2.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1209282", "nombre": "SANDRA HERNANDEZ", "telefono": "75371018", "saldo": 10.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1209601", "nombre": "ARACELY SABELA", "telefono": "61649907", "saldo": 95.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1209602", "nombre": "GABRIELA CALDERON", "telefono": "68206812", "saldo": 66.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1209603", "nombre": "CLAUDIA GARCIA", "telefono": "69909195", "saldo": 20.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1209604", "nombre": "GABRIELA RAMIREZ", "telefono": "76138884", "saldo": 59.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1209605", "nombre": "MARLIN LIMA", "telefono": "63127977", "saldo": 75.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1209606", "nombre": "SANTOS MORENO", "telefono": "79174197", "saldo": 55.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "09/11/2026", "tarjeta": "1209628", "nombre": "MARIA ERCILIA CABALLERO", "telefono": "71516073", "saldo": 78.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1209633", "nombre": "VERONICA VALLADARES", "telefono": "6029-5000", "saldo": 50.0, "lat": 13.837837837837839, "lon": -89.42422919923985, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1209634", "nombre": "LUZ ALVARENGA", "telefono": "", "saldo": 75.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1209635", "nombre": "MARIA CERRITOS", "telefono": "6002-2731", "saldo": 48.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "02/11/2026", "tarjeta": "1209636", "nombre": "BEATRIZ RAMIREZ", "telefono": "7451-1022", "saldo": 58.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1209637", "nombre": "CLAUDIA MARIBEL GARCIA", "telefono": "6990-9195", "saldo": 50.0, "lat": 13.837837837837839, "lon": -89.44278579380288, "empresa": "CAM"}, {"fecha": "23/11/2026", "tarjeta": "1210658", "nombre": "MARIA CERRITOS", "telefono": "61649907", "saldo": 55.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "16/11/2026", "tarjeta": "1212554", "nombre": "IRMA GUADALUPE BONILLA", "telefono": "7197-6562", "saldo": 35.0, "lat": null, "lon": null, "empresa": "CAM"}, {"fecha": "30/10/2023", "tarjeta": "15696", "nombre": "SILVIA ROXANA SANDOVAL", "telefono": "77994918", "saldo": 39.0, "lat": null, "lon": null, "empresa": "AFT"}, {"fecha": "23/11/2026", "tarjeta": "24534", "nombre": "MARTA MURCIA", "telefono": "", "saldo": 59.0, "lat": 13.8341197, "lon": -89.4273036, "empresa": "AFT"}];
-const map=L.map('map',{zoomControl:true}).setView([13.8338,-89.4275],16);
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'}).addTo(map);
-const labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Labels © Esri'}).addTo(map);
-const streets=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
-const located=clientes.filter(c=>Number.isFinite(c.lat)&&Number.isFinite(c.lon));let destIndex=0,watchId=null,userMarker=null,accuracyCircle=null,routeLine=null,lastRouteOrigin=null,steps=[],spokenStep=-1,soundOn=true,navigating=false,lastPos=null,lastReroute=0;
-const $=id=>document.getElementById(id),money=n=>'$'+Number(n).toFixed(2),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const destination=()=>located[destIndex];
-function setStatus(s){$('status').textContent=s}
-function renderDest(){let c=destination();$('destName').textContent=c?c.nombre:'No hay clientes con coordenadas';$('instruction').textContent=c?`Tarjeta ${c.tarjeta} · ${c.empresa} · Saldo ${money(c.saldo)}. Iniciá para conocer tu ubicación y recibir indicaciones.`:'';$('next').disabled=!c||destIndex>=located.length-1}
-const markerMap=new Map();clientes.forEach(c=>{if(c.lat==null||c.lon==null)return;const color=c.empresa==='AFT'?'#ef8b2c':'#1676c5';const mk=L.circleMarker([c.lat,c.lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:.95}).addTo(map);mk.bindPopup(`<b>${esc(c.nombre)}</b><br>Tarjeta: ${esc(c.tarjeta)}<br>${c.empresa} · Saldo ${money(c.saldo)}`);markerMap.set(c.tarjeta,mk)});
-function dist(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]),x=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
-function fmtDist(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'}function fmtTime(s){let min=Math.max(1,Math.round(s/60));return min>=60?Math.floor(min/60)+' h '+min%60+' min':min+' min'}
-function say(text){if(!soundOn||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='es-SV';u.rate=1;speechSynthesis.speak(u)}
-function instructionFor(step){const m=step.maneuver||{},type=m.type||'',mod=m.modifier||'';let action='Continúa';if(type==='turn')action=({left:'Gira a la izquierda',right:'Gira a la derecha','slight left':'Gira ligeramente a la izquierda','slight right':'Gira ligeramente a la derecha','sharp left':'Gira pronunciadamente a la izquierda','sharp right':'Gira pronunciadamente a la derecha','uturn':'Haz un retorno'})[mod]||'Gira';else if(type==='roundabout'||type==='rotary')action='En la rotonda, toma la salida';else if(type==='merge')action='Incorpórate';else if(type==='fork')action=mod.includes('left')?'Mantente a la izquierda':'Mantente a la derecha';else if(type==='end of road')action=mod.includes('left')?'Al final, gira a la izquierda':'Al final, gira a la derecha';else if(type==='arrive')action='Has llegado a tu destino';else if(type==='depart')action='Comienza a avanzar';const road=step.name?` hacia ${step.name}`:'';return action+road+'.'}
-function nextInstruction(pos){if(!steps.length)return;let idx=steps.findIndex((s,i)=>i>0&&s.maneuver&&s.maneuver.location&&dist(pos,[s.maneuver.location[1],s.maneuver.location[0]])>18);if(idx<0)idx=steps.length-1;const s=steps[idx],d=s.maneuver?.location?dist(pos,[s.maneuver.location[1],s.maneuver.location[0]]):0;$('instruction').textContent=(d>0?`En ${fmtDist(d)}: `:'')+instructionFor(s);if(idx!==spokenStep&&d<220){spokenStep=idx;say((d>0?`En ${fmtDist(d)}. `:'')+instructionFor(s))}}
-async function buildRoute(pos){const c=destination();if(!c)return;const origin=[pos.coords.latitude,pos.coords.longitude];lastRouteOrigin=origin;lastReroute=Date.now();setStatus('Calculando ruta…');try{const hosts=[...new Set([location.hostname==='localhost'?'http://localhost:5000':'http://'+(location.hostname||'127.0.0.1')+':5000','http://127.0.0.1:5000','http://localhost:5000'])];let data=null,errors=[];for(const base of hosts){const url=`${base}/route/v1/driving/${origin[1]},${origin[0]};${c.lon},${c.lat}?overview=full&geometries=geojson&steps=true`;try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);const res=await fetch(url,{signal:controller.signal,mode:'cors',cache:'no-store'});clearTimeout(timer);if(!res.ok)throw Error('HTTP '+res.status);const json=await res.json();if(json.code!=='Ok'||!json.routes?.length)throw Error(json.message||'OSRM no encontró una ruta entre esos puntos');data=json;break}catch(err){errors.push(base+': '+(err.name==='AbortError'?'tiempo de espera agotado':err.message))}}if(!data)throw Error('No se pudo conectar con OSRM. '+errors.join(' | '));const r=data.routes[0];steps=r.legs.flatMap(l=>l.steps||[]);spokenStep=-1;if(routeLine)map.removeLayer(routeLine);routeLine=L.geoJSON(r.geometry,{style:{color:'#087cff',weight:7,opacity:.9}}).addTo(map);$('distance').textContent='Distancia: '+fmtDist(r.distance);$('duration').textContent='Tiempo estimado: '+fmtTime(r.duration);map.fitBounds(routeLine.getBounds(),{padding:[55,55]});setStatus('Navegando al cliente '+(destIndex+1)+' de '+located.length);nextInstruction(origin);$('start').disabled=true;$('stop').disabled=false;$('next').disabled=destIndex>=located.length-1;navigating=true}catch(e){setStatus('Error al calcular ruta');$('instruction').textContent=e.message+'. Revisá que Docker tenga activo osrm-amaya y que el puerto 5000 esté publicado. Probá en el navegador: http://127.0.0.1:5000/route/v1/driving/-89.2000,13.7000;-89.2100,13.7100?overview=false';say('No se pudo calcular la ruta. Revisa el servidor OSRM.')}}
-function onPosition(p){lastPos=p;const pos=[p.coords.latitude,p.coords.longitude];$('gpsBadge').textContent='GPS: activo';$('speed').textContent='Velocidad: '+(p.coords.speed!=null?Math.round(p.coords.speed*3.6)+' km/h':'—');if(!userMarker)userMarker=L.marker(pos,{title:'Tu ubicación',icon:L.divIcon({className:'',html:'<div style="width:20px;height:20px;border:4px solid white;border-radius:50%;background:#087cff;box-shadow:0 1px 8px #0009"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);else userMarker.setLatLng(pos);if(accuracyCircle)map.removeLayer(accuracyCircle);accuracyCircle=L.circle(pos,{radius:Math.min(p.coords.accuracy||20,80),color:'#1685ed',weight:1,fillOpacity:.07}).addTo(map);if(navigating){nextInstruction(pos);if(lastRouteOrigin&&dist(lastRouteOrigin,pos)>45&&Date.now()-lastReroute>12000)buildRoute(p)}}
-function start(){if(!navigator.geolocation){alert('Este navegador no permite GPS.');return}if(!destination()){alert('No hay clientes con coordenadas.');return}setStatus('Solicitando GPS…');$('instruction').textContent='Esperando señal GPS. Permití el acceso a tu ubicación.';navigator.geolocation.getCurrentPosition(p=>{onPosition(p);buildRoute(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,e=>setStatus('Error GPS: '+e.message),{enableHighAccuracy:true,maximumAge:2000,timeout:20000})},e=>{setStatus('No se pudo obtener GPS');$('instruction').textContent=e.message+' · Abrí el archivo desde localhost o HTTPS y permití la ubicación.'},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
-function stop(){navigating=false;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(routeLine){map.removeLayer(routeLine);routeLine=null}$('start').disabled=false;$('stop').disabled=true;setStatus('Navegación detenida');$('instruction').textContent='Presioná Iniciar navegación cuando estés listo.';speechSynthesis?.cancel()}
-$('start').onclick=start;$('stop').onclick=stop;$('next').onclick=()=>{if(destIndex>=located.length-1)return;destIndex++;renderDest();const c=destination();map.setView([c.lat,c.lon],17);if(navigating&&lastPos)buildRoute(lastPos);else markerMap.get(c.tarjeta)?.openPopup()};$('center').onclick=()=>{if(lastPos)map.setView([lastPos.coords.latitude,lastPos.coords.longitude],18);else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{onPosition(p);map.setView([p.coords.latitude,p.coords.longitude],18)},e=>alert(e.message),{enableHighAccuracy:true})};$('sat').onclick=()=>{if(!map.hasLayer(sat))map.addLayer(sat);if(!map.hasLayer(labels))map.addLayer(labels);if(map.hasLayer(streets))map.removeLayer(streets)};$('streets').onclick=()=>{if(map.hasLayer(sat))map.removeLayer(sat);if(map.hasLayer(labels))map.removeLayer(labels);if(!map.hasLayer(streets))map.addLayer(streets)};$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Voz activada':'🔇 Voz desactivada';if(!soundOn)speechSynthesis?.cancel()};
-renderDest();if(located.length){map.setView([located[0].lat,located[0].lon],15)}
-</script></body></html>
+
+<div class="top">
+ <div class="pill">
+  🧭 Ruta Santa Lucía 2
+  <small>Guía de navegación propia · CAM / AFT</small>
+ </div>
+ <div class="pill" id="gpsBadge">GPS: apagado</div>
+</div>
+
+<section class="panel">
+ <div class="status" id="status">Listo para iniciar</div>
+ <h2 id="destName">Primer cliente</h2>
+ <p id="instruction">
+  Presioná Iniciar navegación para comenzar.
+ </p>
+
+ <div class="metrics">
+  <span id="distance">Distancia: —</span>
+  <span id="duration">Tiempo: —</span>
+  <span id="speed">Velocidad: —</span>
+ </div>
+
+ <div class="actions">
+  <button class="btn" id="start">▶ INICIAR NAVEGACIÓN</button>
+  <button class="btn alt" id="next" disabled>SIGUIENTE CLIENTE</button>
+  <button class="btn stop" id="stop" disabled>DETENER</button>
+ </div>
+</section>
+
+<div class="maptools">
+ <button class="fab" id="center">◎ Mi ubicación</button>
+ <button class="fab" id="sat">🛰 Satélite</button>
+ <button class="fab" id="streets">Calles</button>
+ <button class="fab" id="sound">🔊 Voz activada</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// ======================================================
+// 1. PEGÁ AQUÍ TU BLOQUE ORIGINAL COMPLETO:
+// const clientes = [ ...todos tus clientes... ];
+// No cambiés los datos ni las coordenadas.
+// ======================================================
+
+
+// ======================================================
+// 2. CONFIGURACIÓN
+// ======================================================
+
+const OSRM_URL = 'https://router.project-osrm.org';
+
+const map = L.map('map', {
+ zoomControl:true
+}).setView([13.8338,-89.4275],16);
+
+// Mapa satelital
+const sat = L.tileLayer(
+ 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+ {
+  maxZoom:19,
+  attribution:'Imagery © Esri'
+ }
+).addTo(map);
+
+// Nombres y límites sobre el satélite
+const labels = L.tileLayer(
+ 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+ {
+  maxZoom:19,
+  attribution:'Labels © Esri'
+ }
+).addTo(map);
+
+// Mapa de calles
+const streets = L.tileLayer(
+ 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+ {
+  maxZoom:19,
+  attribution:'Tiles © Esri'
+ }
+);
+
+// ======================================================
+// 3. VARIABLES
+// ======================================================
+
+const $ = id => document.getElementById(id);
+
+const money = n => '$' + Number(n || 0).toFixed(2);
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({
+ '&':'&amp;',
+ '<':'&lt;',
+ '>':'&gt;',
+ '"':'&quot;',
+ "'":'&#39;'
+}[c]));
+
+const located = clientes.filter(c =>
+ Number.isFinite(Number(c.lat)) &&
+ Number.isFinite(Number(c.lon)) &&
+ c.lat !== null &&
+ c.lon !== null
+);
+
+let destIndex = 0;
+let watchId = null;
+let userMarker = null;
+let accuracyCircle = null;
+let routeLine = null;
+
+let steps = [];
+let spokenStep = -1;
+let soundOn = true;
+let navigating = false;
+let lastPos = null;
+
+let lastRouteOrigin = null;
+let lastReroute = 0;
+let routeRequestInProgress = false;
+
+const markerMap = new Map();
+
+function destination(){
+ return located[destIndex];
+}
+
+function setStatus(message){
+ $('status').textContent = message;
+}
+
+// ======================================================
+// 4. MARCADORES DE CLIENTES
+// ======================================================
+
+clientes.forEach(c => {
+
+ if(c.lat == null || c.lon == null) return;
+
+ const color = c.empresa === 'AFT'
+  ? '#ef8b2c'
+  : '#1676c5';
+
+ const marker = L.circleMarker(
+  [Number(c.lat),Number(c.lon)],
+  {
+   radius:7,
+   color:'#fff',
+   weight:2,
+   fillColor:color,
+   fillOpacity:.95
+  }
+ ).addTo(map);
+
+ marker.bindPopup(`
+  <b>${esc(c.nombre)}</b><br>
+  Tarjeta: ${esc(c.tarjeta)}<br>
+  Empresa: ${esc(c.empresa)}<br>
+  Saldo: ${money(c.saldo)}
+ `);
+
+ markerMap.set(c.tarjeta,marker);
+});
+
+// ======================================================
+// 5. FUNCIONES DE DISTANCIA Y TIEMPO
+// ======================================================
+
+function dist(a,b){
+
+ const R = 6371000;
+ const rad = x => x * Math.PI / 180;
+
+ const dLat = rad(b[0]-a[0]);
+ const dLon = rad(b[1]-a[1]);
+
+ const x =
+  Math.sin(dLat/2)**2 +
+  Math.cos(rad(a[0])) *
+  Math.cos(rad(b[0])) *
+  Math.sin(dLon/2)**2;
+
+ return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function fmtDist(m){
+ return m < 1000
+  ? Math.round(m)+' m'
+  : (m/1000).toFixed(1)+' km';
+}
+
+function fmtTime(seconds){
+
+ const min = Math.max(1,Math.round(seconds/60));
+
+ return min >= 60
+  ? Math.floor(min/60)+' h '+min%60+' min'
+  : min+' min';
+}
+
+// ======================================================
+// 6. VOZ EN ESPAÑOL
+// ======================================================
+
+function say(text){
+
+ if(!soundOn || !('speechSynthesis' in window)) return;
+
+ window.speechSynthesis.cancel();
+
+ const utterance = new SpeechSynthesisUtterance(text);
+
+ utterance.lang = 'es-SV';
+ utterance.rate = 1;
+ utterance.pitch = 1;
+
+ window.speechSynthesis.speak(utterance);
+}
+
+function instructionFor(step){
+
+ const maneuver = step.maneuver || {};
+ const type = maneuver.type || '';
+ const modifier = maneuver.modifier || '';
+
+ let action = 'Continúa';
+
+ if(type === 'turn'){
+
+  action = ({
+   left:'Gira a la izquierda',
+   right:'Gira a la derecha',
+   'slight left':'Gira ligeramente a la izquierda',
+   'slight right':'Gira ligeramente a la derecha',
+   'sharp left':'Gira pronunciadamente a la izquierda',
+   'sharp right':'Gira pronunciadamente a la derecha',
+   uturn:'Haz un retorno'
+  })[modifier] || 'Gira';
+
+ }else if(type === 'roundabout' || type === 'rotary'){
+
+  action = 'En la rotonda, toma la salida';
+
+ }else if(type === 'merge'){
+
+  action = 'Incorpórate';
+
+ }else if(type === 'fork'){
+
+  action = modifier.includes('left')
+   ? 'Mantente a la izquierda'
+   : 'Mantente a la derecha';
+
+ }else if(type === 'end of road'){
+
+  action = modifier.includes('left')
+   ? 'Al final, gira a la izquierda'
+   : 'Al final, gira a la derecha';
+
+ }else if(type === 'arrive'){
+
+  action = 'Has llegado a tu destino';
+
+ }else if(type === 'depart'){
+
+  action = 'Comienza a avanzar';
+ }
+
+ const road = step.name
+  ? ' hacia '+step.name
+  : '';
+
+ return action+road+'.';
+}
+
+// ======================================================
+// 7. INDICACIONES DE LA RUTA
+// ======================================================
+
+function nextInstruction(pos){
+
+ if(!steps.length) return;
+
+ let nearestIndex = -1;
+ let nearestDistance = Infinity;
+
+ // Busca la maniobra próxima por distancia.
+ // Omite las maniobras que ya quedaron atrás o muy cerca.
+ steps.forEach((step,index)=>{
+
+  if(index === 0) return;
+
+  const location = step.maneuver?.location;
+
+  if(!location) return;
+
+  const d = dist(pos,[location[1],location[0]]);
+
+  if(d < nearestDistance){
+   nearestDistance = d;
+   nearestIndex = index;
+  }
+ });
+
+ if(nearestIndex < 0) return;
+
+ const step = steps[nearestIndex];
+
+ const text = nearestDistance > 15
+  ? `En ${fmtDist(nearestDistance)}: ${instructionFor(step)}`
+  : instructionFor(step);
+
+ $('instruction').textContent = text;
+
+ if(nearestIndex !== spokenStep && nearestDistance < 220){
+
+  spokenStep = nearestIndex;
+
+  say(
+   nearestDistance > 15
+    ? `En ${fmtDist(nearestDistance)}. ${instructionFor(step)}`
+    : instructionFor(step)
+  );
+ }
+}
+
+// ======================================================
+// 8. MOSTRAR CLIENTE ACTUAL
+// ======================================================
+
+function renderDest(){
+
+ const c = destination();
+
+ $('destName').textContent = c
+  ? c.nombre
+  : 'No hay clientes con coordenadas';
+
+ $('instruction').textContent = c
+  ? `Tarjeta ${c.tarjeta} · ${c.empresa} · Saldo ${money(c.saldo)}. Presioná iniciar navegación.`
+  : 'No hay clientes ubicados para navegar.';
+
+ $('next').disabled =
+  !c || destIndex >= located.length-1;
+}
+
+// ======================================================
+// 9. CALCULAR RUTA CON OSRM HTTPS
+// ======================================================
+
+async function buildRoute(position){
+
+ const c = destination();
+
+ if(!c || routeRequestInProgress) return;
+
+ const origin = [
+  position.coords.latitude,
+  position.coords.longitude
+ ];
+
+ routeRequestInProgress = true;
+
+ lastReroute = Date.now();
+
+ setStatus('Calculando ruta…');
+
+ try{
+
+  const url =
+   `${OSRM_URL}/route/v1/driving/`+
+   `${origin[1]},${origin[0]};${c.lon},${c.lat}`+
+   `?overview=full&geometries=geojson&steps=true`;
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+   ()=>controller.abort(),
+   20000
+  );
+
+  let response;
+
+  try{
+
+   response = await fetch(url,{
+    method:'GET',
+    mode:'cors',
+    cache:'no-store',
+    signal:controller.signal
+   });
+
+  }finally{
+
+   clearTimeout(timer);
+
+  }
+
+  if(!response.ok){
+   throw new Error('Error HTTP '+response.status);
+  }
+
+  const data = await response.json();
+
+  if(data.code !== 'Ok' || !data.routes?.length){
+   throw new Error(data.message || 'No se encontró una ruta.');
+  }
+
+  const route = data.routes[0];
+
+  steps = route.legs.flatMap(leg=>leg.steps || []);
+
+  spokenStep = -1;
+
+  if(routeLine){
+   map.removeLayer(routeLine);
+  }
+
+  routeLine = L.geoJSON(route.geometry,{
+   style:{
+    color:'#087cff',
+    weight:7,
+    opacity:.9
+   }
+  }).addTo(map);
+
+  lastRouteOrigin = origin;
+
+  $('distance').textContent =
+   'Distancia: '+fmtDist(route.distance);
+
+  $('duration').textContent =
+   'Tiempo estimado: '+fmtTime(route.duration);
+
+  map.fitBounds(
+   routeLine.getBounds(),
+   {padding:[55,55]}
+  );
+
+  setStatus(
+   'Navegando al cliente '+
+   (destIndex+1)+' de '+located.length
+  );
+
+  nextInstruction(origin);
+
+  $('start').disabled = true;
+  $('stop').disabled = false;
+  $('next').disabled = destIndex >= located.length-1;
+
+  navigating = true;
+
+ }catch(error){
+
+  setStatus('Error al calcular ruta');
+
+  $('instruction').textContent =
+   'No se pudo calcular la ruta: '+
+   (error.name === 'AbortError'
+    ? 'el servidor tardó demasiado en responder.'
+    : error.message)+
+   ' Revisá tu conexión a Internet e intentá nuevamente.';
+
+  say('No se pudo calcular la ruta.');
+
+ }finally{
+
+  routeRequestInProgress = false;
+
+ }
+}
+
+// ======================================================
+// 10. ACTUALIZACIÓN DEL GPS
+// ======================================================
+
+function onPosition(position){
+
+ lastPos = position;
+
+ const pos = [
+  position.coords.latitude,
+  position.coords.longitude
+ ];
+
+ $('gpsBadge').textContent = 'GPS: activo';
+
+ $('speed').textContent =
+  'Velocidad: '+
+  (
+   position.coords.speed != null
+    ? Math.round(position.coords.speed*3.6)+' km/h'
+    : '—'
+  );
+
+ if(!userMarker){
+
+  userMarker = L.marker(pos,{
+   title:'Tu ubicación',
+   icon:L.divIcon({
+    className:'',
+    html:`
+     <div style="
+      width:20px;
+      height:20px;
+      border:4px solid white;
+      border-radius:50%;
+      background:#087cff;
+      box-shadow:0 1px 8px #0009">
+     </div>
+    `,
+    iconSize:[20,20],
+    iconAnchor:[10,10]
+   })
+  }).addTo(map);
+
+ }else{
+
+  userMarker.setLatLng(pos);
+
+ }
+
+ if(accuracyCircle){
+  map.removeLayer(accuracyCircle);
+ }
+
+ accuracyCircle = L.circle(pos,{
+  radius:Math.min(position.coords.accuracy || 20,80),
+  color:'#1685ed',
+  weight:1,
+  fillOpacity:.07
+ }).addTo(map);
+
+ if(navigating){
+
+  nextInstruction(pos);
+
+  // Recalcular si se alejó más de 60 metros
+  // y han pasado al menos 20 segundos.
+  if(
+   lastRouteOrigin &&
+   dist(lastRouteOrigin,pos)>60 &&
+   Date.now()-lastReroute>20000 &&
+   !routeRequestInProgress
+  ){
+
+   buildRoute(position);
+
+  }
+
+ }
+}
+
+// ======================================================
+// 11. INICIAR NAVEGACIÓN
+// ======================================================
+
+function start(){
+
+ if(!navigator.geolocation){
+
+  alert('Este navegador no permite utilizar GPS.');
+  return;
+
+ }
+
+ if(!destination()){
+
+  alert('No hay clientes con coordenadas.');
+  return;
+
+ }
+
+ if(!window.isSecureContext){
+
+  alert(
+   'Para utilizar el GPS, abrí esta página mediante HTTPS. '+
+   'En GitHub Pages funciona con HTTPS.'
+  );
+
+  return;
+
+ }
+
+ setStatus('Solicitando GPS…');
+
+ $('instruction').textContent =
+  'Esperando señal GPS. Permití el acceso a tu ubicación.';
+
+ navigator.geolocation.getCurrentPosition(
+
+  position=>{
+
+   onPosition(position);
+
+   buildRoute(position);
+
+   if(watchId === null){
+
+    watchId = navigator.geolocation.watchPosition(
+
+     onPosition,
+
+     error=>{
+
+      setStatus('Error GPS: '+error.message);
+
+      $('gpsBadge').textContent = 'GPS: error';
+
+     },
+
+     {
+      enableHighAccuracy:true,
+      maximumAge:2000,
+      timeout:20000
+     }
+
+    );
+
+   }
+
+  },
+
+  error=>{
+
+   setStatus('No se pudo obtener GPS');
+
+   $('instruction').textContent =
+    error.message+
+    ' Revisá los permisos de ubicación del navegador.';
+
+  },
+
+  {
+   enableHighAccuracy:true,
+   maximumAge:0,
+   timeout:20000
+  }
+
+ );
+
+}
+
+// ======================================================
+// 12. DETENER NAVEGACIÓN
+// ======================================================
+
+function stop(){
+
+ navigating = false;
+
+ if(watchId !== null){
+
+  navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+
+ }
+
+ if(routeLine){
+
+  map.removeLayer(routeLine);
+  routeLine = null;
+
+ }
+
+ steps = [];
+ lastRouteOrigin = null;
+
+ $('start').disabled = false;
+ $('stop').disabled = true;
+
+ setStatus('Navegación detenida');
+
+ $('instruction').textContent =
+  'Presioná Iniciar navegación cuando estés listo.';
+
+ if('speechSynthesis' in window){
+  speechSynthesis.cancel();
+ }
+
+}
+
+// ======================================================
+// 13. SIGUIENTE CLIENTE
+// ======================================================
+
+function nextClient(){
+
+ if(destIndex >= located.length-1) return;
+
+ destIndex++;
+
+ renderDest();
+
+ const c = destination();
+
+ map.setView(
+  [Number(c.lat),Number(c.lon)],
+  17
+ );
+
+ if(navigating && lastPos){
+
+  // Reinicia el cálculo para el nuevo destino.
+  lastRouteOrigin = null;
+
+  buildRoute(lastPos);
+
+ }else{
+
+  markerMap.get(c.tarjeta)?.openPopup();
+
+ }
+
+}
+
+// ======================================================
+// 14. CENTRAR EN MI UBICACIÓN
+// ======================================================
+
+function centerLocation(){
+
+ if(lastPos){
+
+  map.setView([
+   lastPos.coords.latitude,
+   lastPos.coords.longitude
+  ],18);
+
+  return;
+
+ }
+
+ if(!navigator.geolocation){
+
+  alert('El navegador no permite GPS.');
+  return;
+
+ }
+
+ navigator.geolocation.getCurrentPosition(
+
+  position=>{
+
+   onPosition(position);
+
+   map.setView([
+    position.coords.latitude,
+    position.coords.longitude
+   ],18);
+
+  },
+
+  error=>alert(error.message),
+
+  {enableHighAccuracy:true,timeout:20000}
+
+ );
+
+}
+
+// ======================================================
+// 15. CAMBIAR MAPA
+// ======================================================
+
+function showSatellite(){
+
+ if(!map.hasLayer(sat)) map.addLayer(sat);
+
+ if(!map.hasLayer(labels)) map.addLayer(labels);
+
+ if(map.hasLayer(streets)) map.removeLayer(streets);
+
+}
+
+function showStreets(){
+
+ if(map.hasLayer(sat)) map.removeLayer(sat);
+
+ if(map.hasLayer(labels)) map.removeLayer(labels);
+
+ if(!map.hasLayer(streets)) map.addLayer(streets);
+
+}
+
+// ======================================================
+// 16. ACTIVAR Y DESACTIVAR VOZ
+// ======================================================
+
+function toggleSound(){
+
+ soundOn = !soundOn;
+
+ $('sound').textContent = soundOn
+  ? '🔊 Voz activada'
+  : '🔇 Voz desactivada';
+
+ if(!soundOn && 'speechSynthesis' in window){
+  speechSynthesis.cancel();
+ }
+
+}
+
+// ======================================================
+// 17. BOTONES
+// ======================================================
+
+$('start').addEventListener('click',start);
+$('stop').addEventListener('click',stop);
+$('next').addEventListener('click',nextClient);
+$('center').addEventListener('click',centerLocation);
+$('sat').addEventListener('click',showSatellite);
+$('streets').addEventListener('click',showStreets);
+$('sound').addEventListener('click',toggleSound);
+
+// ======================================================
+// 18. INICIALIZACIÓN
+// ======================================================
+
+renderDest();
+
+if(located.length){
+
+ map.setView([
+  Number(located[0].lat),
+  Number(located[0].lon)
+ ],15);
+
+}else{
+
+ setStatus('No hay clientes con coordenadas');
+
+}
+
+</script>
+</body>
+</html>
