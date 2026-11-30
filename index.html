@@ -10,24 +10,19 @@
 
     <title>Navegación Santa Lucía 2</title>
 
-    <!-- Leaflet: biblioteca del mapa -->
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     >
 
-    <!-- Estilos propios -->
     <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
 
-    <!-- MAPA PRINCIPAL -->
     <div id="map"></div>
 
-    <!-- ENCABEZADO -->
     <header class="top">
-
         <div class="pill">
             🧭 Ruta Santa Lucía 2
             <small>Guía de navegación · CAM / AFT</small>
@@ -36,18 +31,17 @@
         <div class="pill" id="gpsBadge">
             GPS: apagado
         </div>
-
     </header>
 
     <!-- LISTADO DE CLIENTES -->
-<aside id="clientList" style="display: none !important;">
+    <aside id="clientList">
         <div class="client-header">
             <h3>CLIENTES</h3>
             <span id="clientCount">0 clientes</span>
+            <button type="button" id="closeClientList">✕</button>
         </div>
 
         <div class="client-filters">
-
             <button type="button" id="filterAll" class="filter active">
                 Todos
             </button>
@@ -59,7 +53,6 @@
             <button type="button" id="filterAFT" class="filter">
                 AFT
             </button>
-
         </div>
 
         <input
@@ -73,7 +66,48 @@
             Cargando clientes...
         </div>
 
+        <div class="pending-header">
+            <h3>CLIENTES PENDIENTES</h3>
+            <span id="pendingCount">0</span>
+        </div>
+
+        <div id="pendingItems">
+            No hay clientes pendientes.
+        </div>
+
+        <div class="coordinate-actions">
+            <button type="button" id="captureGPS">
+                📍 Capturar coordenadas con GPS
+            </button>
+
+            <button type="button" id="captureMap">
+                🗺 Marcar ubicación en el mapa
+            </button>
+
+            <button type="button" id="cancelCapture" hidden>
+                Cancelar captura
+            </button>
+
+            <button type="button" id="exportCoordinates">
+                ⬇ Exportar coordenadas
+            </button>
+
+            <button type="button" id="importCoordinates">
+                ⬆ Importar respaldo
+            </button>
+
+            <input
+                type="file"
+                id="coordinateFile"
+                accept=".json,application/json"
+                hidden
+            >
+        </div>
     </aside>
+
+    <button type="button" id="toggleClients">
+        ☰ CLIENTES
+    </button>
 
     <!-- PANEL DE NAVEGACIÓN -->
     <section class="panel">
@@ -91,59 +125,29 @@
             y calcular la ruta hacia el cliente seleccionado.
         </p>
 
-        <!-- INFORMACIÓN DE LA RUTA -->
         <div class="metrics">
-
-            <span id="distance">
-                Distancia: —
-            </span>
-
-            <span id="duration">
-                Tiempo: —
-            </span>
-
-            <span id="speed">
-                Velocidad: —
-            </span>
-
+            <span id="distance">Distancia: —</span>
+            <span id="duration">Tiempo: —</span>
+            <span id="speed">Velocidad: —</span>
         </div>
 
-        <!-- BOTONES -->
         <div class="actions">
-
-            <button
-                type="button"
-                class="btn"
-                id="start"
-            >
+            <button type="button" class="btn" id="start">
                 ▶ INICIAR NAVEGACIÓN
             </button>
 
-            <button
-                type="button"
-                class="btn alt"
-                id="next"
-                disabled
-            >
+            <button type="button" class="btn alt" id="next" disabled>
                 SIGUIENTE CLIENTE
             </button>
 
-            <button
-                type="button"
-                class="btn stop"
-                id="stop"
-                disabled
-            >
+            <button type="button" class="btn stop" id="stop" disabled>
                 DETENER
             </button>
-
         </div>
-
     </section>
 
     <!-- HERRAMIENTAS DEL MAPA -->
     <nav class="maptools">
-
         <button type="button" class="fab" id="center">
             ◎ Mi ubicación
         </button>
@@ -159,15 +163,9 @@
         <button type="button" class="fab" id="sound">
             🔊 Voz activada
         </button>
-
-
-
     </nav>
 
-    <!-- Leaflet -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Programación y datos de clientes -->
     <script src="app.js"></script>
 
 </body>
