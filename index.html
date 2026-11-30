@@ -2466,6 +2466,50 @@ function crearPopupTarjetas(grupo) {
 }
 
 
+
+function abrirConsultaTarjeta(cliente) {
+
+    const tarjeta = String(cliente.tarjeta || "").trim();
+
+    const empresa = String(cliente.empresa || "")
+        .trim()
+        .toUpperCase();
+
+    if (!tarjeta) {
+        mostrarMensaje("El cliente no tiene número de tarjeta.", "error");
+        return;
+    }
+
+    let url = "";
+
+    // AMAYA FUTURO (AFT)
+    if (empresa.includes("AFT") || empresa.includes("FUTURO")) {
+
+        url = "https://amayafuturo.com/CONSULTARTARJETA.ASP?TARJETA="
+            + encodeURIComponent(tarjeta);
+
+    }
+
+    // COMERCIAL AMAYA (CAM)
+    else if (empresa.includes("CAM") || empresa.includes("COMERCIAL")) {
+
+        url = "https://amayafuturo.com:4433/CONSULTARTARJETA.ASP?TARJETA="
+            + encodeURIComponent(tarjeta);
+
+    }
+
+    else {
+        console.error("Empresa no reconocida:", cliente.empresa);
+        mostrarMensaje("No se reconoce la empresa de esta tarjeta.", "error");
+        return;
+    }
+
+    window.open(url, "_blank");
+}
+
+        
+
+        
 // Seleccionar una tarjeta específica
 function seleccionarTarjeta(cliente) {
 
@@ -2477,6 +2521,8 @@ function seleccionarTarjeta(cliente) {
     }
 
     tarjetaSeleccionada = cliente;
+
+    abrirConsultaTarjeta(cliente);
 
     // Cerrar la ventana del marcador
     map.closePopup();
