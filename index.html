@@ -1033,6 +1033,268 @@
                 transition-duration: .01ms !important;
             }
         }
+
+
+        
+/* =====================================================
+   DISEÑO COMPACTO: MAPA EN PANTALLA COMPLETA
+===================================================== */
+
+/* Ocultar elementos que estorban */
+.main-header,
+.main-footer,
+.map-top-label,
+.navigation-header,
+.instruction-box,
+.route-details,
+.bottom-information {
+    display: none !important;
+}
+
+/* Mapa a pantalla completa */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+.main-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.map-card {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    z-index: 1 !important;
+}
+
+#map {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    z-index: 1 !important;
+}
+
+/* Controles del mapa */
+.map-floating-controls {
+    top: 12px !important;
+    right: 12px !important;
+    z-index: 500 !important;
+    gap: 6px !important;
+}
+
+.map-control-button {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    font-size: 16px !important;
+}
+
+/* Barra inferior compacta */
+.navigation-card {
+    position: fixed !important;
+    bottom: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    z-index: 2000 !important;
+
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+        "dest botones"
+        "estado estado" !important;
+
+    align-items: center !important;
+    gap: 6px !important;
+
+    padding: 8px 10px !important;
+
+    background: rgba(255, 255, 255, .96) !important;
+    border: 1px solid rgba(255, 255, 255, .75) !important;
+    border-radius: 14px !important;
+
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .25) !important;
+}
+
+/* Cliente actual */
+.destination-content {
+    grid-area: dest !important;
+    padding: 2px !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+}
+
+.destination-icon {
+    display: none !important;
+}
+
+.destination-information {
+    min-width: 0 !important;
+}
+
+.destination-label {
+    font-size: 9px !important;
+    letter-spacing: .5px !important;
+}
+
+#destinationName {
+    margin-top: 2px !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+#destinationAddress {
+    margin-top: 2px !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+/* Botones compactos */
+.navigation-buttons {
+    grid-area: botones !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.action-button {
+    width: auto !important;
+    min-width: 92px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+
+    padding: 5px 8px !important;
+
+    border-radius: 8px !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+}
+
+/* Mensaje discreto: no mostrarlo */
+#mensaje,
+.gps-status {
+    display: none !important;
+}
+
+/* Mensaje interno de estado, si se necesita mantener */
+.bottom-information {
+    grid-area: estado !important;
+    margin: 0 !important;
+}
+
+/* Zoom de Leaflet */
+.leaflet-control-zoom {
+    margin-bottom: 75px !important;
+    margin-right: 8px !important;
+}
+
+/* Selector de capas */
+.leaflet-control-layers {
+    margin-top: 55px !important;
+}
+
+/* Popup */
+.leaflet-popup-content {
+    font-size: 12px !important;
+}
+
+/* Celulares */
+@media (max-width: 600px) {
+
+    .navigation-card {
+        bottom: 6px !important;
+        left: 6px !important;
+        right: 6px !important;
+        padding: 7px !important;
+        gap: 5px !important;
+    }
+
+    .navigation-buttons {
+        gap: 4px !important;
+    }
+
+    .action-button {
+        min-width: 82px !important;
+        min-height: 30px !important;
+        height: 30px !important;
+        font-size: 9px !important;
+        padding: 4px 6px !important;
+    }
+
+    #destinationName {
+        font-size: 12px !important;
+    }
+
+    #destinationAddress {
+        font-size: 9px !important;
+    }
+
+    .leaflet-control-zoom {
+        margin-bottom: 95px !important;
+    }
+
+}
+
+/* Celulares muy pequeños */
+@media (max-width: 380px) {
+
+    .navigation-card {
+        grid-template-columns: minmax(0, 1fr) auto !important;
+    }
+
+    .action-button {
+        min-width: 76px !important;
+        font-size: 8px !important;
+    }
+
+}
+
+
+/* BOTONES EN DOS FILAS COMPACTAS */
+.navigation-buttons {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+}
+
+.action-button {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+        
     </style>
 </head>
 
@@ -2905,49 +3167,39 @@ function pintarMarcadores() {
            24. MOSTRAR TODOS LOS DESTINOS EN EL MAPA
         ===================================================== */
 
-        function ajustarMapa() {
 
-            const puntos = clientes.map(cliente => {
+function ajustarMapa() {
 
-                return [
-                    cliente.lat,
-                    cliente.lng
-                ];
+    const puntos = clientes
+        .filter(cliente =>
+            Number.isFinite(cliente.lat) &&
+            Number.isFinite(cliente.lng)
+        )
+        .map(cliente => [
+            cliente.lat,
+            cliente.lng
+        ]);
 
-            });
+    if (ubicacionUsuario) {
+        puntos.push([
+            ubicacionUsuario.lat,
+            ubicacionUsuario.lng
+        ]);
+    }
 
+    if (puntos.length === 0) return;
 
-            if (ubicacionUsuario) {
+    const limites = L.latLngBounds(puntos);
 
-                puntos.push([
-
-                    ubicacionUsuario.lat,
-
-                    ubicacionUsuario.lng
-
-                ]);
-
-            }
-
-
-            if (puntos.length === 0) return;
-
-
-            const limites = L.latLngBounds(puntos);
-
-
-            map.fitBounds(
-
-                limites,
-
-                {
-                    padding: [40, 40],
-                    maxZoom: 15
-                }
-
-            );
-
+    map.fitBounds(
+        limites,
+        {
+            padding: [40, 100],
+            maxZoom: 15
         }
+    );
+}
+
 
 
         /* =====================================================
