@@ -1,906 +1,177 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#102b46">
-<title>Navegación Santa Lucía 2</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <meta name="theme-color" content="#102b46">
+    <meta name="description" content="Navegación y gestión de cobros Santa Lucía 2">
 
-<style>
-*{box-sizing:border-box}
-html,body,#map{margin:0;width:100%;height:100%;font-family:Arial,sans-serif}
-#map{position:fixed;inset:0;background:#172b3a}
+    <title>Navegación Santa Lucía 2</title>
 
-.top{
- position:fixed;z-index:1000;top:10px;left:10px;right:10px;
- display:flex;justify-content:space-between;gap:8px;pointer-events:none
-}
-.pill,.panel,.fab{
- pointer-events:auto;background:#102b46ed;color:white;
- border:1px solid #ffffff38;border-radius:12px;
- box-shadow:0 3px 14px #0005
-}
-.pill{padding:10px 14px;font-weight:bold}
-.pill small{display:block;font-weight:normal;color:#d9e7f4;margin-top:3px}
-.panel{
- position:fixed;z-index:1000;left:12px;right:12px;bottom:12px;
- max-width:620px;margin:auto;padding:14px
-}
-.status{font-size:12px;color:#a9d6ff;text-transform:uppercase;letter-spacing:.07em}
-.panel h2{font-size:19px;margin:5px 0}
-.panel p{font-size:14px;line-height:1.4;margin:6px 0 12px;color:#e4edf5}
-.metrics{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0 12px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn{
- border:0;border-radius:9px;padding:12px 14px;background:#16a05a;
- color:white;font-weight:bold;cursor:pointer
-}
-.btn.alt{background:#315b7d}
-.btn.stop{background:#a83b3b}
-.btn:disabled{opacity:.45}
-.maptools{
- position:fixed;z-index:1000;right:10px;top:70px;
- display:flex;flex-direction:column;gap:7px
-}
-.fab{
- padding:10px 12px;font-weight:bold;cursor:pointer
-}
-.leaflet-control-zoom{margin-top:125px!important}
-.leaflet-popup-content{line-height:1.5}
+    <!-- Leaflet: biblioteca del mapa -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
 
-@media(max-width:560px){
- .panel{left:8px;right:8px;bottom:8px;padding:12px}
- .panel h2{font-size:17px}
- .btn{padding:11px 12px;font-size:12px}
- .top{top:8px;left:8px;right:8px}
- .pill{font-size:13px;padding:9px 10px}
- .maptools{right:8px;top:62px}
-}
-</style>
+    <!-- Estilos propios -->
+    <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
 
-<div id="map"></div>
-
-<div class="top">
- <div class="pill">
-  🧭 Ruta Santa Lucía 2
-  <small>Guía de navegación propia · CAM / AFT</small>
- </div>
- <div class="pill" id="gpsBadge">GPS: apagado</div>
-</div>
-
-<section class="panel">
- <div class="status" id="status">Listo para iniciar</div>
- <h2 id="destName">Primer cliente</h2>
- <p id="instruction">
-  Presioná Iniciar navegación para comenzar.
- </p>
-
- <div class="metrics">
-  <span id="distance">Distancia: —</span>
-  <span id="duration">Tiempo: —</span>
-  <span id="speed">Velocidad: —</span>
- </div>
-
- <div class="actions">
-  <button class="btn" id="start">▶ INICIAR NAVEGACIÓN</button>
-  <button class="btn alt" id="next" disabled>SIGUIENTE CLIENTE</button>
-  <button class="btn stop" id="stop" disabled>DETENER</button>
- </div>
-</section>
-
-<div class="maptools">
- <button class="fab" id="center">◎ Mi ubicación</button>
- <button class="fab" id="sat">🛰 Satélite</button>
- <button class="fab" id="streets">Calles</button>
- <button class="fab" id="sound">🔊 Voz activada</button>
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-
-// ======================================================
-// 1. PEGÁ AQUÍ TU BLOQUE ORIGINAL COMPLETO:
-// const clientes = [ ...todos tus clientes... ];
-// No cambiés los datos ni las coordenadas.
-// ======================================================
-
-
-// ======================================================
-// 2. CONFIGURACIÓN
-// ======================================================
-
-const OSRM_URL = 'https://router.project-osrm.org';
-
-const map = L.map('map', {
- zoomControl:true
-}).setView([13.8338,-89.4275],16);
-
-// Mapa satelital
-const sat = L.tileLayer(
- 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
- {
-  maxZoom:19,
-  attribution:'Imagery © Esri'
- }
-).addTo(map);
-
-// Nombres y límites sobre el satélite
-const labels = L.tileLayer(
- 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
- {
-  maxZoom:19,
-  attribution:'Labels © Esri'
- }
-).addTo(map);
-
-// Mapa de calles
-const streets = L.tileLayer(
- 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
- {
-  maxZoom:19,
-  attribution:'Tiles © Esri'
- }
-);
-
-// ======================================================
-// 3. VARIABLES
-// ======================================================
-
-const $ = id => document.getElementById(id);
-
-const money = n => '$' + Number(n || 0).toFixed(2);
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({
- '&':'&amp;',
- '<':'&lt;',
- '>':'&gt;',
- '"':'&quot;',
- "'":'&#39;'
-}[c]));
-
-const located = clientes.filter(c =>
- Number.isFinite(Number(c.lat)) &&
- Number.isFinite(Number(c.lon)) &&
- c.lat !== null &&
- c.lon !== null
-);
-
-let destIndex = 0;
-let watchId = null;
-let userMarker = null;
-let accuracyCircle = null;
-let routeLine = null;
+    <!-- MAPA PRINCIPAL -->
+    <div id="map"></div>
 
-let steps = [];
-let spokenStep = -1;
-let soundOn = true;
-let navigating = false;
-let lastPos = null;
+    <!-- ENCABEZADO -->
+    <header class="top">
+
+        <div class="pill">
+            🧭 Ruta Santa Lucía 2
+            <small>Guía de navegación · CAM / AFT</small>
+        </div>
+
+        <div class="pill" id="gpsBadge">
+            GPS: apagado
+        </div>
+
+    </header>
+
+    <!-- LISTADO DE CLIENTES -->
+    <aside id="clientList">
+
+        <div class="client-header">
+            <h3>CLIENTES</h3>
+            <span id="clientCount">0 clientes</span>
+        </div>
 
-let lastRouteOrigin = null;
-let lastReroute = 0;
-let routeRequestInProgress = false;
+        <div class="client-filters">
+
+            <button type="button" id="filterAll" class="filter active">
+                Todos
+            </button>
+
+            <button type="button" id="filterCAM" class="filter">
+                CAM
+            </button>
+
+            <button type="button" id="filterAFT" class="filter">
+                AFT
+            </button>
+
+        </div>
 
-const markerMap = new Map();
+        <input
+            type="search"
+            id="searchClient"
+            placeholder="Buscar por nombre o tarjeta..."
+            autocomplete="off"
+        >
 
-function destination(){
- return located[destIndex];
-}
+        <div id="clientItems">
+            Cargando clientes...
+        </div>
 
-function setStatus(message){
- $('status').textContent = message;
-}
+    </aside>
 
-// ======================================================
-// 4. MARCADORES DE CLIENTES
-// ======================================================
+    <!-- PANEL DE NAVEGACIÓN -->
+    <section class="panel">
 
-clientes.forEach(c => {
+        <div class="status" id="status">
+            Listo para iniciar
+        </div>
 
- if(c.lat == null || c.lon == null) return;
+        <h2 id="destName">
+            Seleccioná un cliente
+        </h2>
 
- const color = c.empresa === 'AFT'
-  ? '#ef8b2c'
-  : '#1676c5';
+        <p id="instruction">
+            Presioná iniciar navegación para obtener tu ubicación GPS
+            y calcular la ruta hacia el cliente seleccionado.
+        </p>
 
- const marker = L.circleMarker(
-  [Number(c.lat),Number(c.lon)],
-  {
-   radius:7,
-   color:'#fff',
-   weight:2,
-   fillColor:color,
-   fillOpacity:.95
-  }
- ).addTo(map);
+        <!-- INFORMACIÓN DE LA RUTA -->
+        <div class="metrics">
 
- marker.bindPopup(`
-  <b>${esc(c.nombre)}</b><br>
-  Tarjeta: ${esc(c.tarjeta)}<br>
-  Empresa: ${esc(c.empresa)}<br>
-  Saldo: ${money(c.saldo)}
- `);
+            <span id="distance">
+                Distancia: —
+            </span>
 
- markerMap.set(c.tarjeta,marker);
-});
+            <span id="duration">
+                Tiempo: —
+            </span>
 
-// ======================================================
-// 5. FUNCIONES DE DISTANCIA Y TIEMPO
-// ======================================================
+            <span id="speed">
+                Velocidad: —
+            </span>
 
-function dist(a,b){
+        </div>
 
- const R = 6371000;
- const rad = x => x * Math.PI / 180;
+        <!-- BOTONES -->
+        <div class="actions">
 
- const dLat = rad(b[0]-a[0]);
- const dLon = rad(b[1]-a[1]);
+            <button
+                type="button"
+                class="btn"
+                id="start"
+            >
+                ▶ INICIAR NAVEGACIÓN
+            </button>
 
- const x =
-  Math.sin(dLat/2)**2 +
-  Math.cos(rad(a[0])) *
-  Math.cos(rad(b[0])) *
-  Math.sin(dLon/2)**2;
+            <button
+                type="button"
+                class="btn alt"
+                id="next"
+                disabled
+            >
+                SIGUIENTE CLIENTE
+            </button>
 
- return 2 * R * Math.asin(Math.sqrt(x));
-}
+            <button
+                type="button"
+                class="btn stop"
+                id="stop"
+                disabled
+            >
+                DETENER
+            </button>
 
-function fmtDist(m){
- return m < 1000
-  ? Math.round(m)+' m'
-  : (m/1000).toFixed(1)+' km';
-}
+        </div>
 
-function fmtTime(seconds){
+    </section>
 
- const min = Math.max(1,Math.round(seconds/60));
+    <!-- HERRAMIENTAS DEL MAPA -->
+    <nav class="maptools">
 
- return min >= 60
-  ? Math.floor(min/60)+' h '+min%60+' min'
-  : min+' min';
-}
+        <button type="button" class="fab" id="center">
+            ◎ Mi ubicación
+        </button>
 
-// ======================================================
-// 6. VOZ EN ESPAÑOL
-// ======================================================
+        <button type="button" class="fab" id="sat">
+            🛰 Satélite
+        </button>
 
-function say(text){
+        <button type="button" class="fab" id="streets">
+            🗺 Calles
+        </button>
 
- if(!soundOn || !('speechSynthesis' in window)) return;
+        <button type="button" class="fab" id="sound">
+            🔊 Voz activada
+        </button>
 
- window.speechSynthesis.cancel();
+        <button type="button" class="fab" id="toggleClients">
+            👥 Ocultar clientes
+        </button>
 
- const utterance = new SpeechSynthesisUtterance(text);
+    </nav>
 
- utterance.lang = 'es-SV';
- utterance.rate = 1;
- utterance.pitch = 1;
+    <!-- Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
- window.speechSynthesis.speak(utterance);
-}
+    <!-- Programación y datos de clientes -->
+    <script src="app.js"></script>
 
-function instructionFor(step){
-
- const maneuver = step.maneuver || {};
- const type = maneuver.type || '';
- const modifier = maneuver.modifier || '';
-
- let action = 'Continúa';
-
- if(type === 'turn'){
-
-  action = ({
-   left:'Gira a la izquierda',
-   right:'Gira a la derecha',
-   'slight left':'Gira ligeramente a la izquierda',
-   'slight right':'Gira ligeramente a la derecha',
-   'sharp left':'Gira pronunciadamente a la izquierda',
-   'sharp right':'Gira pronunciadamente a la derecha',
-   uturn:'Haz un retorno'
-  })[modifier] || 'Gira';
-
- }else if(type === 'roundabout' || type === 'rotary'){
-
-  action = 'En la rotonda, toma la salida';
-
- }else if(type === 'merge'){
-
-  action = 'Incorpórate';
-
- }else if(type === 'fork'){
-
-  action = modifier.includes('left')
-   ? 'Mantente a la izquierda'
-   : 'Mantente a la derecha';
-
- }else if(type === 'end of road'){
-
-  action = modifier.includes('left')
-   ? 'Al final, gira a la izquierda'
-   : 'Al final, gira a la derecha';
-
- }else if(type === 'arrive'){
-
-  action = 'Has llegado a tu destino';
-
- }else if(type === 'depart'){
-
-  action = 'Comienza a avanzar';
- }
-
- const road = step.name
-  ? ' hacia '+step.name
-  : '';
-
- return action+road+'.';
-}
-
-// ======================================================
-// 7. INDICACIONES DE LA RUTA
-// ======================================================
-
-function nextInstruction(pos){
-
- if(!steps.length) return;
-
- let nearestIndex = -1;
- let nearestDistance = Infinity;
-
- // Busca la maniobra próxima por distancia.
- // Omite las maniobras que ya quedaron atrás o muy cerca.
- steps.forEach((step,index)=>{
-
-  if(index === 0) return;
-
-  const location = step.maneuver?.location;
-
-  if(!location) return;
-
-  const d = dist(pos,[location[1],location[0]]);
-
-  if(d < nearestDistance){
-   nearestDistance = d;
-   nearestIndex = index;
-  }
- });
-
- if(nearestIndex < 0) return;
-
- const step = steps[nearestIndex];
-
- const text = nearestDistance > 15
-  ? `En ${fmtDist(nearestDistance)}: ${instructionFor(step)}`
-  : instructionFor(step);
-
- $('instruction').textContent = text;
-
- if(nearestIndex !== spokenStep && nearestDistance < 220){
-
-  spokenStep = nearestIndex;
-
-  say(
-   nearestDistance > 15
-    ? `En ${fmtDist(nearestDistance)}. ${instructionFor(step)}`
-    : instructionFor(step)
-  );
- }
-}
-
-// ======================================================
-// 8. MOSTRAR CLIENTE ACTUAL
-// ======================================================
-
-function renderDest(){
-
- const c = destination();
-
- $('destName').textContent = c
-  ? c.nombre
-  : 'No hay clientes con coordenadas';
-
- $('instruction').textContent = c
-  ? `Tarjeta ${c.tarjeta} · ${c.empresa} · Saldo ${money(c.saldo)}. Presioná iniciar navegación.`
-  : 'No hay clientes ubicados para navegar.';
-
- $('next').disabled =
-  !c || destIndex >= located.length-1;
-}
-
-// ======================================================
-// 9. CALCULAR RUTA CON OSRM HTTPS
-// ======================================================
-
-async function buildRoute(position){
-
- const c = destination();
-
- if(!c || routeRequestInProgress) return;
-
- const origin = [
-  position.coords.latitude,
-  position.coords.longitude
- ];
-
- routeRequestInProgress = true;
-
- lastReroute = Date.now();
-
- setStatus('Calculando ruta…');
-
- try{
-
-  const url =
-   `${OSRM_URL}/route/v1/driving/`+
-   `${origin[1]},${origin[0]};${c.lon},${c.lat}`+
-   `?overview=full&geometries=geojson&steps=true`;
-
-  const controller = new AbortController();
-
-  const timer = setTimeout(
-   ()=>controller.abort(),
-   20000
-  );
-
-  let response;
-
-  try{
-
-   response = await fetch(url,{
-    method:'GET',
-    mode:'cors',
-    cache:'no-store',
-    signal:controller.signal
-   });
-
-  }finally{
-
-   clearTimeout(timer);
-
-  }
-
-  if(!response.ok){
-   throw new Error('Error HTTP '+response.status);
-  }
-
-  const data = await response.json();
-
-  if(data.code !== 'Ok' || !data.routes?.length){
-   throw new Error(data.message || 'No se encontró una ruta.');
-  }
-
-  const route = data.routes[0];
-
-  steps = route.legs.flatMap(leg=>leg.steps || []);
-
-  spokenStep = -1;
-
-  if(routeLine){
-   map.removeLayer(routeLine);
-  }
-
-  routeLine = L.geoJSON(route.geometry,{
-   style:{
-    color:'#087cff',
-    weight:7,
-    opacity:.9
-   }
-  }).addTo(map);
-
-  lastRouteOrigin = origin;
-
-  $('distance').textContent =
-   'Distancia: '+fmtDist(route.distance);
-
-  $('duration').textContent =
-   'Tiempo estimado: '+fmtTime(route.duration);
-
-  map.fitBounds(
-   routeLine.getBounds(),
-   {padding:[55,55]}
-  );
-
-  setStatus(
-   'Navegando al cliente '+
-   (destIndex+1)+' de '+located.length
-  );
-
-  nextInstruction(origin);
-
-  $('start').disabled = true;
-  $('stop').disabled = false;
-  $('next').disabled = destIndex >= located.length-1;
-
-  navigating = true;
-
- }catch(error){
-
-  setStatus('Error al calcular ruta');
-
-  $('instruction').textContent =
-   'No se pudo calcular la ruta: '+
-   (error.name === 'AbortError'
-    ? 'el servidor tardó demasiado en responder.'
-    : error.message)+
-   ' Revisá tu conexión a Internet e intentá nuevamente.';
-
-  say('No se pudo calcular la ruta.');
-
- }finally{
-
-  routeRequestInProgress = false;
-
- }
-}
-
-// ======================================================
-// 10. ACTUALIZACIÓN DEL GPS
-// ======================================================
-
-function onPosition(position){
-
- lastPos = position;
-
- const pos = [
-  position.coords.latitude,
-  position.coords.longitude
- ];
-
- $('gpsBadge').textContent = 'GPS: activo';
-
- $('speed').textContent =
-  'Velocidad: '+
-  (
-   position.coords.speed != null
-    ? Math.round(position.coords.speed*3.6)+' km/h'
-    : '—'
-  );
-
- if(!userMarker){
-
-  userMarker = L.marker(pos,{
-   title:'Tu ubicación',
-   icon:L.divIcon({
-    className:'',
-    html:`
-     <div style="
-      width:20px;
-      height:20px;
-      border:4px solid white;
-      border-radius:50%;
-      background:#087cff;
-      box-shadow:0 1px 8px #0009">
-     </div>
-    `,
-    iconSize:[20,20],
-    iconAnchor:[10,10]
-   })
-  }).addTo(map);
-
- }else{
-
-  userMarker.setLatLng(pos);
-
- }
-
- if(accuracyCircle){
-  map.removeLayer(accuracyCircle);
- }
-
- accuracyCircle = L.circle(pos,{
-  radius:Math.min(position.coords.accuracy || 20,80),
-  color:'#1685ed',
-  weight:1,
-  fillOpacity:.07
- }).addTo(map);
-
- if(navigating){
-
-  nextInstruction(pos);
-
-  // Recalcular si se alejó más de 60 metros
-  // y han pasado al menos 20 segundos.
-  if(
-   lastRouteOrigin &&
-   dist(lastRouteOrigin,pos)>60 &&
-   Date.now()-lastReroute>20000 &&
-   !routeRequestInProgress
-  ){
-
-   buildRoute(position);
-
-  }
-
- }
-}
-
-// ======================================================
-// 11. INICIAR NAVEGACIÓN
-// ======================================================
-
-function start(){
-
- if(!navigator.geolocation){
-
-  alert('Este navegador no permite utilizar GPS.');
-  return;
-
- }
-
- if(!destination()){
-
-  alert('No hay clientes con coordenadas.');
-  return;
-
- }
-
- if(!window.isSecureContext){
-
-  alert(
-   'Para utilizar el GPS, abrí esta página mediante HTTPS. '+
-   'En GitHub Pages funciona con HTTPS.'
-  );
-
-  return;
-
- }
-
- setStatus('Solicitando GPS…');
-
- $('instruction').textContent =
-  'Esperando señal GPS. Permití el acceso a tu ubicación.';
-
- navigator.geolocation.getCurrentPosition(
-
-  position=>{
-
-   onPosition(position);
-
-   buildRoute(position);
-
-   if(watchId === null){
-
-    watchId = navigator.geolocation.watchPosition(
-
-     onPosition,
-
-     error=>{
-
-      setStatus('Error GPS: '+error.message);
-
-      $('gpsBadge').textContent = 'GPS: error';
-
-     },
-
-     {
-      enableHighAccuracy:true,
-      maximumAge:2000,
-      timeout:20000
-     }
-
-    );
-
-   }
-
-  },
-
-  error=>{
-
-   setStatus('No se pudo obtener GPS');
-
-   $('instruction').textContent =
-    error.message+
-    ' Revisá los permisos de ubicación del navegador.';
-
-  },
-
-  {
-   enableHighAccuracy:true,
-   maximumAge:0,
-   timeout:20000
-  }
-
- );
-
-}
-
-// ======================================================
-// 12. DETENER NAVEGACIÓN
-// ======================================================
-
-function stop(){
-
- navigating = false;
-
- if(watchId !== null){
-
-  navigator.geolocation.clearWatch(watchId);
-  watchId = null;
-
- }
-
- if(routeLine){
-
-  map.removeLayer(routeLine);
-  routeLine = null;
-
- }
-
- steps = [];
- lastRouteOrigin = null;
-
- $('start').disabled = false;
- $('stop').disabled = true;
-
- setStatus('Navegación detenida');
-
- $('instruction').textContent =
-  'Presioná Iniciar navegación cuando estés listo.';
-
- if('speechSynthesis' in window){
-  speechSynthesis.cancel();
- }
-
-}
-
-// ======================================================
-// 13. SIGUIENTE CLIENTE
-// ======================================================
-
-function nextClient(){
-
- if(destIndex >= located.length-1) return;
-
- destIndex++;
-
- renderDest();
-
- const c = destination();
-
- map.setView(
-  [Number(c.lat),Number(c.lon)],
-  17
- );
-
- if(navigating && lastPos){
-
-  // Reinicia el cálculo para el nuevo destino.
-  lastRouteOrigin = null;
-
-  buildRoute(lastPos);
-
- }else{
-
-  markerMap.get(c.tarjeta)?.openPopup();
-
- }
-
-}
-
-// ======================================================
-// 14. CENTRAR EN MI UBICACIÓN
-// ======================================================
-
-function centerLocation(){
-
- if(lastPos){
-
-  map.setView([
-   lastPos.coords.latitude,
-   lastPos.coords.longitude
-  ],18);
-
-  return;
-
- }
-
- if(!navigator.geolocation){
-
-  alert('El navegador no permite GPS.');
-  return;
-
- }
-
- navigator.geolocation.getCurrentPosition(
-
-  position=>{
-
-   onPosition(position);
-
-   map.setView([
-    position.coords.latitude,
-    position.coords.longitude
-   ],18);
-
-  },
-
-  error=>alert(error.message),
-
-  {enableHighAccuracy:true,timeout:20000}
-
- );
-
-}
-
-// ======================================================
-// 15. CAMBIAR MAPA
-// ======================================================
-
-function showSatellite(){
-
- if(!map.hasLayer(sat)) map.addLayer(sat);
-
- if(!map.hasLayer(labels)) map.addLayer(labels);
-
- if(map.hasLayer(streets)) map.removeLayer(streets);
-
-}
-
-function showStreets(){
-
- if(map.hasLayer(sat)) map.removeLayer(sat);
-
- if(map.hasLayer(labels)) map.removeLayer(labels);
-
- if(!map.hasLayer(streets)) map.addLayer(streets);
-
-}
-
-// ======================================================
-// 16. ACTIVAR Y DESACTIVAR VOZ
-// ======================================================
-
-function toggleSound(){
-
- soundOn = !soundOn;
-
- $('sound').textContent = soundOn
-  ? '🔊 Voz activada'
-  : '🔇 Voz desactivada';
-
- if(!soundOn && 'speechSynthesis' in window){
-  speechSynthesis.cancel();
- }
-
-}
-
-// ======================================================
-// 17. BOTONES
-// ======================================================
-
-$('start').addEventListener('click',start);
-$('stop').addEventListener('click',stop);
-$('next').addEventListener('click',nextClient);
-$('center').addEventListener('click',centerLocation);
-$('sat').addEventListener('click',showSatellite);
-$('streets').addEventListener('click',showStreets);
-$('sound').addEventListener('click',toggleSound);
-
-// ======================================================
-// 18. INICIALIZACIÓN
-// ======================================================
-
-renderDest();
-
-if(located.length){
-
- map.setView([
-  Number(located[0].lat),
-  Number(located[0].lon)
- ],15);
-
-}else{
-
- setStatus('No hay clientes con coordenadas');
-
-}
-
-</script>
 </body>
 </html>
