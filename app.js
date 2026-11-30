@@ -1,3 +1,4 @@
+
 /* ==========================================================
    NAVEGACIÓN SANTA LUCÍA 2 · CAM / AFT
    Datos originales conservados.
@@ -90,8 +91,11 @@ const $ = id => document.getElementById(id);
 const dinero = n => '$' + Number(n || 0).toFixed(2);
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;',
-  '"': '&quot;', "'": '&#39;'
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
 }[c]));
 
 const ORDEN_TARJETAS = [
@@ -118,12 +122,74 @@ const ORDEN_TARJETAS = [
 
 const mapaOrden = new Map(ORDEN_TARJETAS.map((t, i) => [t, i]));
 
-clientes.sort((a, b) =>
-  (mapaOrden.get(a.tarjeta) ?? 9999) -
-  (mapaOrden.get(b.tarjeta) ?? 9999)
-);
+// Validar que no existan tarjetas repetidas o ausentes del orden.
+const tarjetasVistas = new Set();
+const duplicadas = [];
 
-clientes.forEach((c, i) => c.correlativo = i + 1);
+clientes.forEach(c => {
+  if (tarjetasVistas.has(c.tarjeta)) duplicadas.push(c.tarjeta);
+  tarjetasVistas.add(c.tarjeta);
+});
+
+const faltantesEnDatos = ORDEN_TARJETAS.filter(t => !tarjetasVistas.has(t));
+const extrasEnDatos = clientes
+  .filter(c => !mapaOrden.has(c.tarjeta))
+  .map(c => c.tarjeta);
+
+if (duplicadas.length) {
+  console.warn('Tarjetas duplicadas:', duplicadas);
+}
+if (faltantesEnDatos.length) {
+  console.warn('Tarjetas del orden que no están en los datos:', faltantesEnDatos);
+}
+if (extrasEnDatos.length) {
+  console.warn('Tarjetas fuera del orden fijo:', extrasEnDatos);
+}
+
+// Orden estable: primero el orden establecido y después cualquier extra.
+clientes.sort((a, b) => {
+  const ordenA = mapaOrden.has(a.tarjeta)
+    ? mapaOrden.get(a.tarjeta)
+    : Number.MAX_SAFE_INTEGER;
+
+  const ordenB = mapaOrden.has(b.tarjeta)
+    ? mapaOrden.get(b.tarjeta)
+    : Number.MAX_SAFE_INTEGER;
+
+  if (ordenA !== ordenB) return ordenA - ordenB;
+
+  return 0;
+});
+
+// El correlativo depende exclusivamente del orden, nunca de las coordenadas.
+clientes.forEach((c, i) => {
+  c.correlativo = i + 1;
+});
+
+/* ==========================================================
+   VALIDACIÓN DE COORDENADAS
+========================================================== */
+
+function coordenadaValida(lat, lon) {
+  if (
+    lat === null || lat === undefined || lat === '' ||
+    lon === null || lon === undefined || lon === ''
+  ) {
+    return false;
+  }
+
+  const nLat = Number(lat);
+  const nLon = Number(lon);
+
+  return Number.isFinite(nLat) &&
+    Number.isFinite(nLon) &&
+    nLat >= -90 && nLat <= 90 &&
+    nLon >= -180 && nLon <= 180;
+}
+
+function tieneCoordenadas(c) {
+  return !!c && coordenadaValida(c.lat, c.lon);
+}
 
 /* ==========================================================
    COORDENADAS GUARDADAS
@@ -131,17 +197,16 @@ clientes.forEach((c, i) => c.correlativo = i + 1);
 
 function cargarCoordenadasGuardadas() {
   try {
-    const guardadas = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const guardadas = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || '{}'
+    );
 
     clientes.forEach(c => {
       const dato = guardadas[c.tarjeta];
-      if (!dato) return;
+      if (!dato || !coordenadaValida(dato.lat, dato.lon)) return;
 
-      if (Number.isFinite(Number(dato.lat)) &&
-          Number.isFinite(Number(dato.lon))) {
-        c.lat = Number(dato.lat);
-        c.lon = Number(dato.lon);
-      }
+      c.lat = Number(dato.lat);
+      c.lon = Number(dato.lon);
     });
   } catch (error) {
     console.warn('No se pudieron cargar las coordenadas guardadas.', error);
@@ -153,20 +218,24 @@ function guardarCoordenadas() {
 
   clientes.forEach(c => {
     if (tieneCoordenadas(c)) {
-      datos[c.tarjeta] = { lat: c.lat, lon: c.lon };
+      datos[c.tarjeta] = {
+        lat: Number(c.lat),
+        lon: Number(c.lon)
+      };
     }
   });
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
+    return true;
+  } catch (error) {
+    console.error('No se pudieron guardar las coordenadas.', error);
+    alert('Las coordenadas están en pantalla, pero el navegador no pudo guardarlas permanentemente.');
+    return false;
+  }
 }
 
 cargarCoordenadasGuardadas();
-
-function tieneCoordenadas(c) {
-  return Number.isFinite(Number(c.lat)) &&
-         Number.isFinite(Number(c.lon)) &&
-         c.lat !== null && c.lon !== null;
-}
 
 function obtenerUbicados() {
   return clientes.filter(tieneCoordenadas);
@@ -203,6 +272,46 @@ let ultimaSolicitudRuta = 0;
 const marcadores = new Map();
 
 /* ==========================================================
+   LISTA LATERAL: ABRIR Y CERRAR
+========================================================== */
+
+function mostrarListaClientes(mostrar = true) {
+  const lista = $('clientList');
+  const boton = $('toggleClients');
+
+  if (!lista) return;
+
+  lista.hidden = !mostrar;
+
+  if (boton) {
+    boton.setAttribute('aria-expanded', mostrar ? 'true' : 'false');
+  }
+
+  if (mostrar) {
+    setTimeout(() => map.invalidateSize(), 250);
+  } else {
+    setTimeout(() => map.invalidateSize(), 250);
+  }
+}
+
+$('toggleClients')?.addEventListener('click', () => {
+  const lista = $('clientList');
+  if (!lista) return;
+
+  mostrarListaClientes(lista.hidden);
+});
+
+$('closeClientList')?.addEventListener('click', () => {
+  mostrarListaClientes(false);
+});
+
+// La lista comienza cerrada si existe el botón para abrirla.
+if ($('clientList')) {
+  $('clientList').hidden = true;
+}
+$('toggleClients')?.setAttribute('aria-expanded', 'false');
+
+/* ==========================================================
    MAPA Y CAPAS
 ========================================================== */
 
@@ -212,23 +321,33 @@ const map = L.map('map', {
 
 const satelite = L.tileLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  { maxZoom: 19, attribution: 'Imagery © Esri' }
+  {
+    maxZoom: 19,
+    attribution: 'Imagery © Esri'
+  }
 ).addTo(map);
 
 const etiquetas = L.tileLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-  { maxZoom: 19, attribution: 'Labels © Esri' }
+  {
+    maxZoom: 19,
+    attribution: 'Labels © Esri'
+  }
 ).addTo(map);
 
 const calles = L.tileLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-  { maxZoom: 19, attribution: 'Tiles © Esri' }
+  {
+    maxZoom: 19,
+    attribution: 'Tiles © Esri'
+  }
 );
 
 function activarSatelite() {
   if (!map.hasLayer(satelite)) map.addLayer(satelite);
   if (!map.hasLayer(etiquetas)) map.addLayer(etiquetas);
   if (map.hasLayer(calles)) map.removeLayer(calles);
+
   capaActual = 'sat';
 }
 
@@ -236,6 +355,7 @@ function activarCalles() {
   if (map.hasLayer(satelite)) map.removeLayer(satelite);
   if (map.hasLayer(etiquetas)) map.removeLayer(etiquetas);
   if (!map.hasLayer(calles)) map.addLayer(calles);
+
   capaActual = 'calles';
 }
 
@@ -289,9 +409,10 @@ function crearMarcadores() {
       </div>
     `);
 
+    // Tocar el marcador selecciona al cliente, pero NO abre la consulta.
     marker.on('click', () => {
       seleccionarCliente(c, false);
-      hablar(`Nos dirigimos donde ${c.nombre}.`);
+      hablar(`Cliente ${c.correlativo}: ${c.nombre}.`);
     });
 
     marcadores.set(c.tarjeta, marker);
@@ -299,7 +420,7 @@ function crearMarcadores() {
 }
 
 window.consultarTarjeta = tarjeta => {
-  const c = clientes.find(x => x.tarjeta === tarjeta);
+  const c = clientes.find(x => x.tarjeta === String(tarjeta));
   if (c) abrirConsultaTarjeta(c);
 };
 
@@ -319,7 +440,8 @@ function abrirConsultaTarjeta(c) {
 
   window.open(
     base + '?tarjeta=' + encodeURIComponent(c.tarjeta),
-    '_blank'
+    '_blank',
+    'noopener'
   );
 }
 
@@ -328,10 +450,14 @@ function abrirConsultaTarjeta(c) {
 ========================================================== */
 
 function renderClientes() {
-  const texto = ($('searchClient')?.value || '').trim().toLowerCase();
+  const texto = ($('searchClient')?.value || '')
+    .trim()
+    .toLowerCase();
 
   const filtrados = clientes.filter(c => {
-    const empresaOk = filtroEmpresa === 'TODOS' || c.empresa === filtroEmpresa;
+    const empresaOk =
+      filtroEmpresa === 'TODOS' || c.empresa === filtroEmpresa;
+
     const textoOk = !texto ||
       [c.nombre, c.tarjeta, c.telefono, c.empresa]
         .some(v => String(v || '').toLowerCase().includes(texto));
@@ -343,60 +469,85 @@ function renderClientes() {
   const pendientes = filtrados.filter(c => !tieneCoordenadas(c));
 
   if ($('clientCount')) {
-    $('clientCount').textContent = `${filtrados.length} clientes`;
+    $('clientCount').textContent = `${ubicados.length} ubicados`;
   }
 
   if ($('pendingCount')) {
-    $('pendingCount').textContent = `${obtenerPendientes().length} pendientes`;
+    $('pendingCount').textContent =
+      `${obtenerPendientes().length} pendientes`;
   }
 
   if ($('clientItems')) {
-    $('clientItems').innerHTML = ubicados.map(c => plantillaCliente(c, true)).join('') ||
+    $('clientItems').innerHTML =
+      ubicados.map(c => plantillaCliente(c, true)).join('') ||
       '<p class="lista-vacia">No hay clientes ubicados.</p>';
   }
 
   if ($('pendingItems')) {
-    $('pendingItems').innerHTML = pendientes.map(c => plantillaCliente(c, false)).join('') ||
+    $('pendingItems').innerHTML =
+      pendientes.map(c => plantillaCliente(c, false)).join('') ||
       '<p class="lista-vacia">No hay clientes pendientes.</p>';
   }
 }
 
 function plantillaCliente(c, ubicado) {
-  const seleccionado = c === clienteSeleccionado ? ' seleccionado' : '';
+  const seleccionado =
+    clienteSeleccionado?.tarjeta === c.tarjeta
+      ? ' seleccionado'
+      : '';
 
   return `
-    <article class="client-item${seleccionado}" data-tarjeta="${c.tarjeta}">
+    <article
+      class="${ubicado ? 'client-item' : 'pending-item'}${seleccionado}"
+      data-tarjeta="${esc(c.tarjeta)}">
+
       <div class="client-item-top">
         <strong>${c.correlativo}. ${esc(c.nombre)}</strong>
-        <span class="empresa ${c.empresa.toLowerCase()}">${c.empresa}</span>
+        <span class="empresa ${esc(c.empresa.toLowerCase())}">
+          ${esc(c.empresa)}
+        </span>
       </div>
+
       <p>Tarjeta: ${esc(c.tarjeta)}</p>
       <p>Teléfono: ${esc(c.telefono || 'No registrado')}</p>
       <p>Último pago: ${esc(c.fecha)}</p>
       <p class="saldo">Saldo: ${dinero(c.saldo)}</p>
+
       <span class="${ubicado ? 'estado-ubicado' : 'estado-pendiente'}">
         ${ubicado ? 'GPS registrado' : 'Sin coordenadas'}
       </span>
+
       ${ubicado ? '' : `
-        <button type="button" class="btn-capturar" data-capturar="${c.tarjeta}">
+        <button
+          type="button"
+          class="btn-capturar"
+          data-capturar="${esc(c.tarjeta)}">
           Registrar ubicación
-        </button>`}
+        </button>
+      `}
     </article>
   `;
 }
 
 function manejarClicLista(event) {
-  const boton = event.target.closest('[data-capturar]');
-  if (boton) {
-    const c = clientes.find(x => x.tarjeta === boton.dataset.capturar);
+  const botonCapturar = event.target.closest('[data-capturar]');
+
+  if (botonCapturar) {
+    const c = clientes.find(
+      x => x.tarjeta === botonCapturar.dataset.capturar
+    );
+
     if (c) iniciarCaptura(c);
     return;
   }
 
-  const item = event.target.closest('.client-item');
+  const item = event.target.closest('[data-tarjeta]');
   if (!item) return;
 
-  const c = clientes.find(x => x.tarjeta === item.dataset.tarjeta);
+  const c = clientes.find(
+    x => x.tarjeta === item.dataset.tarjeta
+  );
+
   if (c) seleccionarCliente(c);
 }
 
@@ -406,9 +557,11 @@ $('searchClient')?.addEventListener('input', renderClientes);
 
 function cambiarFiltro(filtro) {
   filtroEmpresa = filtro;
+
   $('filterAll')?.classList.toggle('active', filtro === 'TODOS');
   $('filterCAM')?.classList.toggle('active', filtro === 'CAM');
   $('filterAFT')?.classList.toggle('active', filtro === 'AFT');
+
   renderClientes();
 }
 
@@ -421,30 +574,39 @@ $('filterAFT')?.addEventListener('click', () => cambiarFiltro('AFT'));
 ========================================================== */
 
 function seleccionarCliente(c, centrar = true) {
+  if (!c) return;
+
   clienteSeleccionado = c;
 
   const ubicados = obtenerUbicados();
-  indiceDestino = ubicados.findIndex(x => x.tarjeta === c.tarjeta);
+
+  indiceDestino = ubicados.findIndex(
+    x => x.tarjeta === c.tarjeta
+  );
 
   renderClientes();
 
   if ($('destName')) {
-    $('destName').textContent = `${c.correlativo}. ${c.nombre}`;
+    $('destName').textContent =
+      `${c.correlativo}. ${c.nombre}`;
   }
 
   if ($('instruction')) {
     $('instruction').textContent = tieneCoordenadas(c)
       ? `Visita ${c.correlativo}. Tarjeta ${c.tarjeta} · ${c.empresa} · Saldo ${dinero(c.saldo)}.`
-      : `Este cliente no tiene coordenadas. Registra su ubicación con GPS o seleccionando un punto del mapa.`;
+      : 'Este cliente no tiene coordenadas. Registra su ubicación con GPS o seleccionando un punto del mapa.';
   }
 
   if ($('next')) {
-    $('next').disabled = !tieneCoordenadas(c) ||
+    $('next').disabled =
+      indiceDestino < 0 ||
       indiceDestino >= ubicados.length - 1;
   }
 
   if (!tieneCoordenadas(c)) {
-    if ($('status')) $('status').textContent = 'Cliente pendiente de ubicación';
+    if ($('status')) {
+      $('status').textContent = 'Cliente pendiente de ubicación';
+    }
     return;
   }
 
@@ -453,37 +615,79 @@ function seleccionarCliente(c, centrar = true) {
     marcadores.get(c.tarjeta)?.openPopup();
   }
 
-  if (navegando && posicionActual) calcularRuta(posicionActual, true);
+  if (navegando && posicionActual) {
+    calcularRuta(posicionActual, true);
+  }
 }
 
 /* ==========================================================
    CAPTURA DE COORDENADAS
 ========================================================== */
 
-function iniciarCaptura(c) {
+function activarModoCaptura(c) {
+  if (!c) {
+    alert('Selecciona un cliente antes de registrar su ubicación.');
+    return;
+  }
+
   clienteSeleccionado = c;
   modoCaptura = true;
 
   seleccionarCliente(c, false);
 
+  document.body.classList.add('capturing-coordinates');
+
+  mostrarListaClientes(false);
+
   if ($('instruction')) {
     $('instruction').textContent =
-      `Capturando ubicación para ${c.nombre}. Usa GPS o toca el punto exacto en el mapa.`;
+      `CAPTURA DE UBICACIÓN: ${c.correlativo}. ${c.nombre}. Pulsa GPS o toca su domicilio en el mapa.`;
   }
 
-  if ($('status')) $('status').textContent = 'Modo de captura activado';
+  if ($('status')) {
+    $('status').textContent = 'Modo de captura activado';
+  }
 
-  if ($('gpsBadge')) $('gpsBadge').textContent = 'Selecciona GPS o mapa';
+  if ($('gpsBadge')) {
+    $('gpsBadge').textContent = 'Selecciona GPS o mapa';
+  }
 
-  alert(
-    `Ubicación de ${c.nombre}.\n\n` +
-    'Pulsa el botón GPS para registrar tu posición actual, ' +
-    'o toca directamente el domicilio en el mapa.'
-  );
+  if ($('cancelCapture')) {
+    $('cancelCapture').hidden = false;
+  }
+}
+
+function iniciarCaptura(c) {
+  activarModoCaptura(c);
+}
+
+function cancelarCaptura() {
+  modoCaptura = false;
+
+  document.body.classList.remove('capturing-coordinates');
+
+  if ($('cancelCapture')) {
+    $('cancelCapture').hidden = true;
+  }
+
+  if ($('status')) {
+    $('status').textContent = 'Captura cancelada';
+  }
+
+  if ($('instruction')) {
+    $('instruction').textContent = clienteSeleccionado
+      ? `${clienteSeleccionado.correlativo}. ${clienteSeleccionado.nombre} seleccionado.`
+      : 'Selecciona un cliente para continuar.';
+  }
+
+  if ($('gpsBadge')) {
+    $('gpsBadge').textContent =
+      posicionActual ? 'GPS: activo' : 'GPS: sin activar';
+  }
 }
 
 function guardarUbicacionCliente(c, lat, lon) {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+  if (!c || !coordenadaValida(lat, lon)) {
     alert('Las coordenadas no son válidas.');
     return;
   }
@@ -492,14 +696,22 @@ function guardarUbicacionCliente(c, lat, lon) {
   c.lon = Number(lon);
 
   guardarCoordenadas();
-  crearMarcadores();
 
   modoCaptura = false;
+  document.body.classList.remove('capturing-coordinates');
 
+  if ($('cancelCapture')) {
+    $('cancelCapture').hidden = true;
+  }
+
+  crearMarcadores();
   renderClientes();
-  seleccionarCliente(c);
 
-  if ($('status')) $('status').textContent = 'Coordenadas guardadas correctamente';
+  seleccionarCliente(c, true);
+
+  if ($('status')) {
+    $('status').textContent = 'Coordenadas guardadas correctamente';
+  }
 
   if ($('instruction')) {
     $('instruction').textContent =
@@ -509,27 +721,27 @@ function guardarUbicacionCliente(c, lat, lon) {
   hablar(`Ubicación guardada para ${c.nombre}.`);
 }
 
+// Captura manual: tocar el punto exacto del domicilio en el mapa.
 map.on('click', event => {
   if (!modoCaptura || !clienteSeleccionado) return;
 
+  const lat = event.latlng.lat;
+  const lon = event.latlng.lng;
+
   const confirmar = confirm(
     `¿Guardar esta ubicación para ${clienteSeleccionado.nombre}?\n\n` +
-    `Latitud: ${event.latlng.lat.toFixed(7)}\n` +
-    `Longitud: ${event.latlng.lng.toFixed(7)}`
+    `Latitud: ${lat.toFixed(7)}\n` +
+    `Longitud: ${lon.toFixed(7)}`
   );
 
   if (confirmar) {
-    guardarUbicacionCliente(
-      clienteSeleccionado,
-      event.latlng.lat,
-      event.latlng.lng
-    );
+    guardarUbicacionCliente(clienteSeleccionado, lat, lon);
   }
 });
 
 function capturarConGPS() {
-  if (!clienteSeleccionado) {
-    alert('Primero selecciona un cliente pendiente.');
+  if (!modoCaptura || !clienteSeleccionado) {
+    alert('Primero selecciona un cliente y pulsa Registrar ubicación.');
     return;
   }
 
@@ -538,24 +750,73 @@ function capturarConGPS() {
     return;
   }
 
+  if ($('status')) {
+    $('status').textContent = 'Obteniendo ubicación GPS…';
+  }
+
   navigator.geolocation.getCurrentPosition(
-    p => guardarUbicacionCliente(
-      clienteSeleccionado,
-      p.coords.latitude,
-      p.coords.longitude
-    ),
+    p => {
+      const precision = p.coords.accuracy;
+
+      if (precision && precision > 100) {
+        const continuar = confirm(
+          `La precisión del GPS es de aproximadamente ${Math.round(precision)} metros.\n\n¿Deseas guardar esta ubicación de todas formas?`
+        );
+
+        if (!continuar) return;
+      }
+
+      guardarUbicacionCliente(
+        clienteSeleccionado,
+        p.coords.latitude,
+        p.coords.longitude
+      );
+    },
     errorGPS,
-    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0
+    }
   );
 }
 
+$('captureGPS')?.addEventListener('click', capturarConGPS);
+
+$('captureMap')?.addEventListener('click', () => {
+  if (!clienteSeleccionado) {
+    const pendiente = obtenerPendientes()[0];
+
+    if (!pendiente) {
+      alert('No hay clientes pendientes de ubicación.');
+      return;
+    }
+
+    activarModoCaptura(pendiente);
+  } else {
+    activarModoCaptura(clienteSeleccionado);
+  }
+
+  if ($('instruction')) {
+    $('instruction').textContent =
+      `Toca en el mapa el domicilio de ${clienteSeleccionado.nombre} para guardar su ubicación.`;
+  }
+
+  if ($('status')) {
+    $('status').textContent = 'Toca el punto del domicilio en el mapa';
+  }
+});
+
+$('cancelCapture')?.addEventListener('click', cancelarCaptura);
+
 /* ==========================================================
-   EXPORTAR E IMPORTAR COORDENADAS
+   EXPORTAR COORDENADAS
 ========================================================== */
 
 function exportarCoordenadas() {
   const datos = {
     aplicacion: 'Navegación Santa Lucía 2',
+    version: 1,
     fechaExportacion: new Date().toISOString(),
     coordenadas: {}
   };
@@ -563,8 +824,8 @@ function exportarCoordenadas() {
   clientes.forEach(c => {
     if (tieneCoordenadas(c)) {
       datos.coordenadas[c.tarjeta] = {
-        lat: c.lat,
-        lon: c.lon
+        lat: Number(c.lat),
+        lon: Number(c.lon)
       };
     }
   });
@@ -579,10 +840,17 @@ function exportarCoordenadas() {
 
   enlace.href = url;
   enlace.download = 'coordenadas-santa-lucia-2.json';
-  enlace.click();
 
-  URL.revokeObjectURL(url);
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/* ==========================================================
+   IMPORTAR COORDENADAS
+========================================================== */
 
 function importarCoordenadas(archivo) {
   if (!archivo) return;
@@ -593,44 +861,77 @@ function importarCoordenadas(archivo) {
     try {
       const datos = JSON.parse(lector.result);
       const coordenadas = datos.coordenadas || datos;
+
+      if (
+        !coordenadas ||
+        typeof coordenadas !== 'object' ||
+        Array.isArray(coordenadas)
+      ) {
+        throw new Error('Estructura de coordenadas incorrecta.');
+      }
+
       let importadas = 0;
+      let rechazadas = 0;
 
       clientes.forEach(c => {
         const dato = coordenadas[c.tarjeta];
+
         if (!dato) return;
 
-        const lat = Number(dato.lat);
-        const lon = Number(dato.lon);
-
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
-          c.lat = lat;
-          c.lon = lon;
-          importadas++;
+        if (!coordenadaValida(dato.lat, dato.lon)) {
+          rechazadas++;
+          return;
         }
+
+        c.lat = Number(dato.lat);
+        c.lon = Number(dato.lon);
+        importadas++;
       });
 
       guardarCoordenadas();
       crearMarcadores();
       renderClientes();
 
-      alert(`Importación completada.\nCoordenadas actualizadas: ${importadas}`);
+      if (clienteSeleccionado) {
+        seleccionarCliente(clienteSeleccionado, false);
+      }
+
+      alert(
+        `Importación completada.\n\n` +
+        `Coordenadas actualizadas: ${importadas}\n` +
+        `Registros rechazados: ${rechazadas}\n` +
+        `Pendientes actuales: ${obtenerPendientes().length}`
+      );
 
     } catch (error) {
-      alert('El archivo no tiene un formato JSON válido.');
+      console.error(error);
+      alert('El archivo no tiene un formato JSON válido de coordenadas.');
     }
+  };
+
+  lector.onerror = () => {
+    alert('No se pudo leer el archivo seleccionado.');
   };
 
   lector.readAsText(archivo);
 }
 
-$('exportCoordinates')?.addEventListener('click', exportarCoordenadas);
-
-$('importCoordinates')?.addEventListener('click', () =>
-  $('coordinateFile')?.click()
+$('exportCoordinates')?.addEventListener(
+  'click',
+  exportarCoordenadas
 );
 
+$('importCoordinates')?.addEventListener('click', () => {
+  $('coordinateFile')?.click();
+});
+
 $('coordinateFile')?.addEventListener('change', event => {
-  importarCoordenadas(event.target.files[0]);
+  const archivo = event.target.files?.[0];
+
+  if (archivo) {
+    importarCoordenadas(archivo);
+  }
+
   event.target.value = '';
 });
 
@@ -645,26 +946,33 @@ function distanciaMetros(a, b) {
   const dLat = rad(b[0] - a[0]);
   const dLon = rad(b[1] - a[1]);
 
-  const x = Math.sin(dLat / 2) ** 2 +
-    Math.cos(rad(a[0])) * Math.cos(rad(b[0])) *
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a[0])) *
+    Math.cos(rad(b[0])) *
     Math.sin(dLon / 2) ** 2;
 
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
 function formatoDistancia(m) {
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+  return m < 1000
+    ? `${Math.round(m)} m`
+    : `${(m / 1000).toFixed(1)} km`;
 }
 
 function formatoTiempo(segundos) {
   const min = Math.max(1, Math.round(segundos / 60));
+
   return min >= 60
     ? `${Math.floor(min / 60)} h ${min % 60} min`
     : `${min} min`;
 }
 
 function setEstado(texto) {
-  if ($('status')) $('status').textContent = texto;
+  if ($('status')) {
+    $('status').textContent = texto;
+  }
 }
 
 /* ==========================================================
@@ -705,37 +1013,57 @@ function textoPaso(step) {
   } else if (type === 'merge') {
     accion = 'Incorpórate';
   } else if (type === 'fork') {
-    accion = mod.includes('left') ? 'Mantente a la izquierda' : 'Mantente a la derecha';
+    accion = mod.includes('left')
+      ? 'Mantente a la izquierda'
+      : 'Mantente a la derecha';
   } else if (type === 'arrive') {
     accion = 'Has llegado a tu destino';
   } else if (type === 'depart') {
     accion = 'Comienza a avanzar';
   }
 
-  return accion + (step.name ? ` hacia ${step.name}` : '') + '.';
+  return accion +
+    (step.name ? ` hacia ${step.name}` : '') +
+    '.';
 }
 
 function actualizarIndicacion(pos) {
   if (!pasosRuta.length) return;
 
-  let indice = pasosRuta.findIndex((step, i) => {
-    const loc = step.maneuver?.location;
-    return i > 0 && loc &&
-      distanciaMetros(pos, [loc[1], loc[0]]) > 18;
-  });
+  // Busca el siguiente paso que todavía está delante del usuario.
+  let indice = -1;
+  let menorDistancia = Infinity;
 
-  if (indice < 0) indice = pasosRuta.length - 1;
+  for (let i = 0; i < pasosRuta.length; i++) {
+    const loc = pasosRuta[i].maneuver?.location;
+    if (!loc) continue;
+
+    const metros = distanciaMetros(pos, [loc[1], loc[0]]);
+
+    if (metros < menorDistancia && metros > 18) {
+      menorDistancia = metros;
+      indice = i;
+    }
+  }
+
+  if (indice < 0) {
+    indice = pasosRuta.length - 1;
+    menorDistancia = 0;
+  }
 
   const paso = pasosRuta[indice];
-  const loc = paso.maneuver?.location;
-  const metros = loc ? distanciaMetros(pos, [loc[1], loc[0]]) : 0;
 
-  const frase = (metros > 0 ? `En ${formatoDistancia(metros)}: ` : '') +
+  const frase =
+    (menorDistancia > 0
+      ? `En ${formatoDistancia(menorDistancia)}: `
+      : '') +
     textoPaso(paso);
 
-  if ($('instruction')) $('instruction').textContent = frase;
+  if ($('instruction')) {
+    $('instruction').textContent = frase;
+  }
 
-  if (indice !== ultimoPasoHablado && metros < 220) {
+  if (indice !== ultimoPasoHablado && menorDistancia < 220) {
     ultimoPasoHablado = indice;
     hablar(frase);
   }
@@ -746,9 +1074,18 @@ function actualizarIndicacion(pos) {
 ========================================================== */
 
 async function calcularRuta(posicion, forzar = false) {
-  if (!clienteSeleccionado || !tieneCoordenadas(clienteSeleccionado)) return;
+  if (
+    !clienteSeleccionado ||
+    !tieneCoordenadas(clienteSeleccionado)
+  ) {
+    return;
+  }
+
   if (solicitudEnCurso) return;
-  if (!forzar && Date.now() - ultimaSolicitudRuta < 20000) return;
+
+  if (!forzar && Date.now() - ultimaSolicitudRuta < 20000) {
+    return;
+  }
 
   const origen = [
     posicion.coords.latitude,
@@ -763,11 +1100,14 @@ async function calcularRuta(posicion, forzar = false) {
   setEstado('Calculando ruta…');
 
   try {
-    const url = `${OSRM_URL}/route/v1/driving/` +
+    const url =
+      `${OSRM_URL}/route/v1/driving/` +
       `${origen[1]},${origen[0]};${destino.lon},${destino.lat}` +
       '?overview=full&geometries=geojson&steps=true';
 
-    const respuesta = await fetch(url, { cache: 'no-store' });
+    const respuesta = await fetch(url, {
+      cache: 'no-store'
+    });
 
     if (!respuesta.ok) {
       throw new Error(`Error de ruta HTTP ${respuesta.status}`);
@@ -784,26 +1124,38 @@ async function calcularRuta(posicion, forzar = false) {
     pasosRuta = ruta.legs.flatMap(leg => leg.steps || []);
     ultimoPasoHablado = -1;
 
-    if (lineaRuta) map.removeLayer(lineaRuta);
+    if (lineaRuta) {
+      map.removeLayer(lineaRuta);
+    }
 
     lineaRuta = L.geoJSON(ruta.geometry, {
-      style: { color: '#087cff', weight: 7, opacity: 0.9 }
+      style: {
+        color: '#087cff',
+        weight: 7,
+        opacity: 0.9
+      }
     }).addTo(map);
 
     if ($('distance')) {
-      $('distance').textContent = `Distancia: ${formatoDistancia(ruta.distance)}`;
+      $('distance').textContent =
+        `Distancia: ${formatoDistancia(ruta.distance)}`;
     }
 
     if ($('duration')) {
-      $('duration').textContent = `Tiempo: ${formatoTiempo(ruta.duration)}`;
+      $('duration').textContent =
+        `Tiempo: ${formatoTiempo(ruta.duration)}`;
     }
 
-    map.fitBounds(lineaRuta.getBounds(), { padding: [55, 55] });
+    map.fitBounds(lineaRuta.getBounds(), {
+      padding: [55, 55]
+    });
 
     ultimoOrigenRuta = origen;
     navegando = true;
 
-    setEstado(`Navegando a visita ${destino.correlativo}: ${destino.nombre}`);
+    setEstado(
+      `Navegando a visita ${destino.correlativo}: ${destino.nombre}`
+    );
 
     actualizarIndicacion(origen);
 
@@ -811,33 +1163,47 @@ async function calcularRuta(posicion, forzar = false) {
     if ($('stop')) $('stop').disabled = false;
 
     const ubicados = obtenerUbicados();
+
     if ($('next')) {
-      $('next').disabled = indiceDestino >= ubicados.length - 1;
+      $('next').disabled =
+        indiceDestino < 0 ||
+        indiceDestino >= ubicados.length - 1;
     }
 
   } catch (error) {
+    console.error('Error calculando ruta:', error);
+
     setEstado('No se pudo calcular la ruta');
-    if ($('instruction')) $('instruction').textContent = error.message;
+
+    if ($('instruction')) {
+      $('instruction').textContent = error.message;
+    }
   } finally {
     solicitudEnCurso = false;
   }
 }
 
 /* ==========================================================
-   GPS
+   GPS DEL USUARIO
 ========================================================== */
 
 function actualizarPosicion(p) {
   posicionActual = p;
 
-  const pos = [p.coords.latitude, p.coords.longitude];
+  const pos = [
+    p.coords.latitude,
+    p.coords.longitude
+  ];
 
-  if ($('gpsBadge')) $('gpsBadge').textContent = 'GPS: activo';
+  if ($('gpsBadge')) {
+    $('gpsBadge').textContent = 'GPS: activo';
+  }
 
   if ($('speed')) {
-    $('speed').textContent = p.coords.speed != null
-      ? `Velocidad: ${Math.round(p.coords.speed * 3.6)} km/h`
-      : 'Velocidad: —';
+    $('speed').textContent =
+      p.coords.speed != null
+        ? `Velocidad: ${Math.round(p.coords.speed * 3.6)} km/h`
+        : 'Velocidad: —';
   }
 
   if (!marcadorUsuario) {
@@ -852,7 +1218,9 @@ function actualizarPosicion(p) {
     marcadorUsuario.setLatLng(pos);
   }
 
-  if (circuloPrecision) map.removeLayer(circuloPrecision);
+  if (circuloPrecision) {
+    map.removeLayer(circuloPrecision);
+  }
 
   circuloPrecision = L.circle(pos, {
     radius: Math.min(p.coords.accuracy || 20, 80),
@@ -868,19 +1236,33 @@ function actualizarPosicion(p) {
       ? distanciaMetros(ultimoOrigenRuta, pos)
       : Infinity;
 
-    if (desvio > 65 && Date.now() - ultimaSolicitudRuta > 25000) {
+    if (
+      desvio > 65 &&
+      Date.now() - ultimaSolicitudRuta > 25000
+    ) {
       calcularRuta(p, true);
     }
   }
 }
 
 function errorGPS(error) {
-  if ($('gpsBadge')) $('gpsBadge').textContent = 'GPS: error';
+  if ($('gpsBadge')) {
+    $('gpsBadge').textContent = 'GPS: error';
+  }
+
   setEstado('Problema con GPS');
 
   if ($('instruction')) {
+    const mensajes = {
+      1: 'Permiso de ubicación denegado. Autoriza el GPS en el navegador.',
+      2: 'No se pudo determinar tu ubicación.',
+      3: 'El GPS tardó demasiado. Inténtalo nuevamente.'
+    };
+
     $('instruction').textContent =
-      error.message || 'Revisa los permisos de ubicación del navegador.';
+      mensajes[error.code] ||
+      error.message ||
+      'Revisa los permisos de ubicación del navegador.';
   }
 }
 
@@ -894,7 +1276,10 @@ function iniciarNavegacion() {
     return;
   }
 
-  if (!clienteSeleccionado || !tieneCoordenadas(clienteSeleccionado)) {
+  if (
+    !clienteSeleccionado ||
+    !tieneCoordenadas(clienteSeleccionado)
+  ) {
     alert('Selecciona un cliente ubicado para iniciar la navegación.');
     return;
   }
@@ -905,18 +1290,27 @@ function iniciarNavegacion() {
     p => {
       actualizarPosicion(p);
       navegando = true;
+
       calcularRuta(p, true);
 
       if (watchId === null) {
         watchId = navigator.geolocation.watchPosition(
           actualizarPosicion,
           errorGPS,
-          { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 }
+          {
+            enableHighAccuracy: true,
+            maximumAge: 2000,
+            timeout: 20000
+          }
         );
       }
     },
     errorGPS,
-    { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+    {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 20000
+    }
   );
 }
 
@@ -935,6 +1329,7 @@ function detenerNavegacion() {
 
   pasosRuta = [];
   ultimoOrigenRuta = null;
+  solicitudEnCurso = false;
 
   if ($('start')) $('start').disabled = false;
   if ($('stop')) $('stop').disabled = true;
@@ -942,10 +1337,13 @@ function detenerNavegacion() {
   setEstado('Navegación detenida');
 
   if ($('instruction')) {
-    $('instruction').textContent = 'Presiona Iniciar navegación cuando estés listo.';
+    $('instruction').textContent =
+      'Presiona Iniciar navegación cuando estés listo.';
   }
 
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+  }
 }
 
 /* ==========================================================
@@ -956,9 +1354,13 @@ function detenerNavegacion() {
 function siguienteCliente() {
   const ubicados = obtenerUbicados();
 
+  if (!ubicados.length) {
+    alert('No hay clientes con coordenadas registradas.');
+    return;
+  }
+
   if (indiceDestino < 0) {
-    const primero = ubicados[0];
-    if (primero) seleccionarCliente(primero);
+    seleccionarCliente(ubicados[0]);
     return;
   }
 
@@ -970,6 +1372,7 @@ function siguienteCliente() {
   const siguiente = ubicados[indiceDestino + 1];
 
   seleccionarCliente(siguiente);
+
   hablar(`Siguiente cliente: ${siguiente.nombre}.`);
 
   if (navegando && posicionActual) {
@@ -991,16 +1394,29 @@ $('center')?.addEventListener('click', () => {
       posicionActual.coords.latitude,
       posicionActual.coords.longitude
     ], 18);
+
     return;
   }
 
-  navigator.geolocation?.getCurrentPosition(
+  if (!navigator.geolocation) {
+    alert('El navegador no permite utilizar GPS.');
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
     p => {
       actualizarPosicion(p);
-      map.setView([p.coords.latitude, p.coords.longitude], 18);
+
+      map.setView([
+        p.coords.latitude,
+        p.coords.longitude
+      ], 18);
     },
     errorGPS,
-    { enableHighAccuracy: true }
+    {
+      enableHighAccuracy: true,
+      timeout: 20000
+    }
   );
 });
 
@@ -1018,14 +1434,6 @@ $('sound')?.addEventListener('click', () => {
     speechSynthesis.cancel();
   }
 });
-
-$('gpsCapture')?.addEventListener('click', capturarConGPS);
-
-$('toggleClients')?.addEventListener('click', () => {
-  $('clientList')?.classList.toggle('abierto');
-});
-
-$('exportCoordinates')?.addEventListener('click', exportarCoordenadas);
 
 /* ==========================================================
    INICIO
@@ -1047,14 +1455,17 @@ if (ubicadosIniciales.length) {
   );
 
   if (bounds.isValid()) {
-    map.fitBounds(bounds, { padding: [35, 35] });
+    map.fitBounds(bounds, {
+      padding: [35, 35]
+    });
   }
 } else {
   setEstado('Sin destinos GPS');
 }
 
 if ($('clientCount')) {
-  $('clientCount').textContent = `${clientes.length} clientes`;
+  $('clientCount').textContent =
+    `${obtenerUbicados().length} ubicados`;
 }
 
 if ($('pendingCount')) {
@@ -1066,7 +1477,16 @@ if ($('next')) {
   $('next').disabled = ubicadosIniciales.length < 2;
 }
 
+if ($('stop')) {
+  $('stop').disabled = true;
+}
+
+if ($('cancelCapture')) {
+  $('cancelCapture').hidden = true;
+}
+
 console.log('Santa Lucía 2 cargado.');
 console.log('Total de clientes:', clientes.length);
 console.log('Clientes ubicados:', obtenerUbicados().length);
 console.log('Clientes pendientes:', obtenerPendientes().length);
+console.log('Orden de tarjetas:', ORDEN_TARJETAS);
