@@ -1,28 +1,25 @@
 
-/* =====================================================
-   COMERCIAL AMAYA · NAVEGACIÓN PROFESIONAL
-   Diseño premium CAM / AFT
-   Solo estilos visuales. No modifica JavaScript.
-===================================================== */
+/* =========================================================
+   NAVEGACIÓN SANTA LUCÍA 2 · CAM / AFT
+   Diseño profesional · Escritorio y móvil
+   Compatible con el index.html actual
+========================================================= */
+
+/* ---------- CONFIGURACIÓN GENERAL ---------- */
 
 :root {
-    --navy: #10243E;
-    --navy-dark: #0A192B;
-    --navy-light: #193B61;
-    --blue: #1769AA;
-    --blue-light: #318CE7;
-    --gold: #E9B949;
-    --gold-light: #F7D77A;
-    --green: #16A36A;
-    --green-dark: #108052;
-    --red: #DC3545;
-    --white: #FFFFFF;
-    --background: #F1F5F9;
-    --text: #172B45;
-    --muted: #94A3B8;
-    --border: rgba(148, 163, 184, .22);
-    --shadow: 0 8px 28px rgba(10, 25, 43, .16);
-    --radius: 17px;
+    --navy: #102b46;
+    --navy-dark: #0a1d31;
+    --blue: #1769aa;
+    --blue-light: #eaf3fb;
+    --gold: #e6a52e;
+    --green: #15966b;
+    --red: #d94343;
+    --text: #172b3d;
+    --muted: #68798a;
+    --white: #ffffff;
+    --border: #e3eaf0;
+    --shadow: 0 8px 28px rgba(12, 35, 56, 0.16);
 }
 
 * {
@@ -32,1055 +29,534 @@
 
 html,
 body {
-    margin: 0;
     width: 100%;
     height: 100%;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
-    font-family: "Inter", "Segoe UI", Arial, sans-serif;
-    background: var(--background);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
     color: var(--text);
+    background: #e9eef3;
 }
 
-button,
-select {
-    font-family: inherit;
-}
-
-button {
-    cursor: pointer;
-    border: 0;
-    transition:
-        transform .18s ease,
-        background .2s ease,
-        box-shadow .2s ease,
-        filter .2s ease;
-}
-
-button:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-}
-
-button:focus-visible,
-select:focus-visible {
-    outline: 3px solid rgba(49, 140, 231, .45);
-    outline-offset: 3px;
-}
-
-/* =====================================================
-   MAPA
-===================================================== */
+/* ---------- MAPA ---------- */
 
 #map {
-    position: absolute;
+    position: fixed;
     inset: 0;
+    z-index: 1;
     width: 100%;
     height: 100%;
-    z-index: 1;
-    background: #E2EAF1;
+    background: #e9eef3;
 }
 
-/* =====================================================
-   BARRA SUPERIOR
-===================================================== */
+/* ---------- ENCABEZADO ---------- */
 
-.panel-superior {
-    position: absolute;
+.top {
+    position: fixed;
     z-index: 1000;
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    padding: 13px;
-    background: rgba(16, 36, 62, .97);
-    border: 1px solid rgba(255, 255, 255, .13);
-    border-radius: 18px;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, .22);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-}
+    top: 14px;
+    left: 14px;
+    right: 14px;
 
-.marca {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 11px;
+    gap: 12px;
+
+    pointer-events: none;
 }
 
-.nombre-marca {
-    color: var(--white);
-    font-size: 13px;
-    font-weight: 900;
-    letter-spacing: 1.3px;
-    white-space: nowrap;
-}
+.top .pill {
+    pointer-events: auto;
+    min-height: 52px;
+    padding: 10px 17px;
 
-.acciones-superiores {
     display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-left: auto;
-}
-
-.acciones-superiores form {
-    margin: 0;
-    padding: 0;
-}
-
-/* BOTONES SUPERIORES */
-
-.btn-control-superior {
-    width: 38px;
-    height: 36px;
-    padding: 0;
-    display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
-    flex-shrink: 0;
-    color: var(--white);
-    background: rgba(255, 255, 255, .11);
-    border: 1px solid rgba(255, 255, 255, .13);
-    border-radius: 11px;
-    font-size: 18px;
-    line-height: 1;
+
+    color: white;
+    background: linear-gradient(135deg, var(--navy), #1b456b);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 13px;
+
+    box-shadow: 0 5px 18px rgba(0, 20, 40, .22);
+
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .2px;
 }
 
-.btn-control-superior:hover {
-    background: rgba(233, 185, 73, .22);
-    border-color: rgba(233, 185, 73, .5);
-}
-
-.btn-control-superior:active {
-    transform: scale(.92);
-}
-
-.btn-control-superior.activo {
-    color: var(--gold);
-    background: rgba(233, 185, 73, .18);
-    border-color: var(--gold);
-}
-
-#btnRepetir {
-    color: var(--gold-light);
-}
-
-#btnRepetir:active {
-    transform: scale(.93);
-}
-
-/* SALIR */
-
-.btn-salir {
-    height: 36px;
-    padding: 0 14px;
-    color: var(--white);
-    background: linear-gradient(135deg, #E34850, #C62838);
-    border-radius: 10px;
+.top .pill small {
+    margin-top: 3px;
+    color: #d7e5f1;
     font-size: 10px;
-    font-weight: 900;
-    letter-spacing: .7px;
-    box-shadow: 0 3px 10px rgba(220, 53, 69, .22);
+    font-weight: 500;
+    letter-spacing: .4px;
 }
 
-.btn-salir:hover {
-    filter: brightness(1.12);
-}
-
-.btn-salir:active {
-    transform: scale(.95);
-}
-
-/* SELECTOR DE ZONA */
-
-.fila {
-    display: flex;
+#gpsBadge {
+    min-height: 42px;
+    padding: 0 15px;
+    flex-direction: row;
     align-items: center;
-    gap: 9px;
-}
+    gap: 6px;
 
-#selectorZona {
-    flex: 1;
-    width: 100%;
-    min-width: 0;
-    height: 42px;
-    padding: 0 13px;
+    background: rgba(255,255,255,.96);
     color: var(--navy);
-    background: #F8FAFC;
-    border: 1px solid rgba(255, 255, 255, .25);
-    border-radius: 11px;
-    outline: none;
+    border: 1px solid rgba(16,43,70,.12);
+
     font-size: 12px;
-    font-weight: 750;
+    font-weight: 800;
 }
 
-#selectorZona:focus {
-    border-color: var(--gold);
-    box-shadow: 0 0 0 3px rgba(233, 185, 73, .17);
-}
+/* ---------- LISTADO OCULTO ---------- */
 
-.btn-zona {
-    height: 42px;
-    min-width: 62px;
-    padding: 0 17px;
-    color: var(--navy-dark);
-    background: linear-gradient(135deg, var(--gold-light), var(--gold));
-    border-radius: 11px;
-    font-size: 11px;
-    font-weight: 950;
-    letter-spacing: .8px;
-    box-shadow: 0 3px 10px rgba(233, 185, 73, .2);
-}
-
-.btn-zona:hover {
-    filter: brightness(1.08);
-}
-
-.btn-zona:active {
-    transform: scale(.95);
-}
-
-/* =====================================================
-   BOTÓN LISTADO DE CLIENTES
-===================================================== */
-
-.btn-listado-clientes {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 8px 12px;
-    border: 1px solid rgba(233, 185, 73, .42);
-    border-radius: 10px;
-    background: linear-gradient(135deg, #21466F, #153454);
-    color: #FFFFFF;
-    font-size: 10px;
-    font-weight: 850;
-    letter-spacing: .45px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, .16);
-    white-space: nowrap;
-}
-
-.btn-listado-clientes:hover {
-    background: linear-gradient(135deg, #2A5888, #1B4269);
-    border-color: var(--gold);
-    transform: translateY(-1px);
-}
-
-.btn-listado-clientes:active {
-    transform: scale(.96);
-}
-
-.icono-listado {
-    color: var(--gold-light);
-    font-size: 19px;
-    line-height: 1;
-}
-
-/* =====================================================
-   INDICACIÓN DE NAVEGACIÓN
-===================================================== */
-
-.indicacion {
-    position: absolute;
-    z-index: 999;
-    top: 124px;
-    left: 12px;
-    right: auto;
-    width: min(270px, calc(100% - 85px));
-    padding: 13px 15px;
-    color: var(--white);
-    background: linear-gradient(145deg, #126C49, #0D5138);
-    border: 1px solid rgba(255, 255, 255, .19);
-    border-left: 4px solid #4ADE80;
-    border-radius: 14px;
-    box-shadow: 0 7px 22px rgba(0, 0, 0, .23);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-.indicacion-pequena {
-    margin-bottom: 6px;
-    color: #A7F3D0;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 1.2px;
-}
-
-#instruccion {
-    color: #FFFFFF;
-    font-size: 13px;
-    font-weight: 850;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
-
-#distanciaGiro {
-    margin-top: 6px;
-    color: #D1FAE5;
-    font-size: 10px;
-    font-weight: 650;
-}
-
-/* OCULTAR CONTROLES ANTIGUOS */
-
-.controles-mapa {
+#clientList,
+#toggleClients {
     display: none !important;
 }
 
-/* =====================================================
-   PANEL INFERIOR
-===================================================== */
+/* ---------- PANEL DE NAVEGACIÓN ---------- */
 
-.panel-inferior {
-    position: absolute;
+.panel {
+    position: fixed;
     z-index: 1000;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    max-height: 40vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 13px 15px 12px;
-    color: #FFFFFF;
-    background: linear-gradient(145deg, #142F50, #0C2038);
-    border: 1px solid rgba(255, 255, 255, .14);
+
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+
+    width: min(680px, calc(100% - 32px));
+    padding: 19px 21px 17px;
+
+    background: rgba(255,255,255,.97);
+    border: 1px solid rgba(255,255,255,.8);
     border-radius: 19px;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, .30);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+
+    box-shadow: 0 12px 38px rgba(10, 30, 50, .22);
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 }
 
-.panel-inferior::-webkit-scrollbar {
-    width: 4px;
-}
-
-.panel-inferior::-webkit-scrollbar-thumb {
-    background: rgba(233, 185, 73, .65);
-    border-radius: 10px;
-}
-
-.panel-inferior::before {
-    content: "";
-    display: block;
-    width: 38px;
-    height: 4px;
-    margin: 0 auto 11px;
-    background: rgba(255, 255, 255, .35);
-    border-radius: 10px;
-}
-
-/* CABECERA DEL CLIENTE */
-
-.cabecera-cliente {
-    display: flex;
+.status {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 7px;
+    min-height: 25px;
+    padding: 5px 11px;
+
+    color: #1769aa;
+    background: #eaf3fb;
+    border-radius: 30px;
+
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .35px;
+    text-transform: uppercase;
 }
 
-.cliente-etiqueta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #E2EAF5;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 1px;
+#destName {
+    margin: 10px 0 6px;
+    color: var(--navy);
+    font-size: 21px;
+    line-height: 1.2;
+    font-weight: 850;
+    letter-spacing: -.4px;
 }
 
-.punto-activo {
-    width: 8px;
-    height: 8px;
-    flex-shrink: 0;
-    background: #39D98A;
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px rgba(57, 217, 138, .16);
-}
-
-.progreso {
-    color: var(--gold-light);
-    font-size: 10px;
-    font-weight: 900;
-    white-space: nowrap;
-}
-
-/* NOMBRE DEL CLIENTE */
-
-#nombreCliente {
-    margin: 5px 0 7px;
-    color: #FFFFFF;
-    font-size: 17px;
-    font-weight: 950;
-    line-height: 1.25;
-    letter-spacing: .2px;
-    overflow-wrap: anywhere;
-}
-
-/* =====================================================
-   TARJETA DE INFORMACIÓN DEL CLIENTE
-===================================================== */
-
-.datos-cliente {
-    margin-top: 11px;
-    margin-bottom: 9px;
-    color: #E2E8F0;
-    font-size: 12px;
+#instruction {
+    margin: 0;
+    color: #617183;
+    font-size: 13px;
     line-height: 1.5;
 }
 
-.tarjeta-cliente-info {
-    overflow: hidden;
-    background: linear-gradient(145deg, #1B3C60, #122B47);
-    border: 1px solid rgba(125, 211, 252, .22);
-    border-radius: 15px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
-    animation: aparecerTarjeta .3s ease;
+/* ---------- MÉTRICAS ---------- */
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 15px;
 }
 
-@keyframes aparecerTarjeta {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.tarjeta-info-encabezado {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px 14px;
-    background: linear-gradient(110deg, #1769AA, #2455A0);
-    border-bottom: 1px solid rgba(255, 255, 255, .1);
-}
-
-.tarjeta-info-titulo {
-    color: #FFFFFF;
-    font-size: 10px;
-    font-weight: 950;
-    letter-spacing: .9px;
-}
-
-.tarjeta-info-estado {
-    padding: 5px 9px;
-    color: #BBF7D0;
-    background: rgba(22, 163, 106, .23);
-    border: 1px solid rgba(134, 239, 172, .32);
-    border-radius: 30px;
-    font-size: 8px;
-    font-weight: 950;
-    white-space: nowrap;
-}
-
-.tarjeta-info-estado.pendiente {
-    color: #FDE68A;
-    background: rgba(217, 119, 6, .2);
-    border-color: rgba(253, 230, 138, .3);
-}
-
-.tarjeta-info-contenido {
-    padding: 13px;
-}
-
-.tarjeta-info-fila {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    padding: 9px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, .09);
-}
-
-.tarjeta-info-fila:last-child {
-    border-bottom: none;
-}
-
-.tarjeta-info-icono {
+.metrics span {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    color: var(--gold-light);
-    background: rgba(233, 185, 73, .12);
-    border: 1px solid rgba(233, 185, 73, .15);
+
+    min-height: 43px;
+    padding: 9px 7px;
+
+    color: var(--navy);
+    background: #f1f5f9;
+    border: 1px solid #e7edf3;
     border-radius: 10px;
-    font-size: 16px;
-}
 
-.tarjeta-info-texto {
-    flex: 1;
-    min-width: 0;
-}
-
-.tarjeta-info-etiqueta {
-    display: block;
-    margin-bottom: 3px;
-    color: #93C5FD;
-    font-size: 8px;
-    font-weight: 950;
-    letter-spacing: .8px;
-}
-
-.tarjeta-info-valor {
-    display: block;
-    color: #FFFFFF;
     font-size: 12px;
     font-weight: 750;
-    overflow-wrap: anywhere;
+    text-align: center;
 }
 
-.tarjeta-info-seccion {
-    margin-top: 12px;
-    padding-top: 11px;
-    border-top: 1px solid rgba(255, 255, 255, .12);
-}
+/* ---------- BOTONES ---------- */
 
-.tarjeta-info-subtitulo {
-    margin-bottom: 9px;
-    color: var(--gold-light);
-    font-size: 9px;
-    font-weight: 950;
-    letter-spacing: .9px;
-}
-
-.tarjeta-info-tarjeta {
-    margin-top: 8px;
-    padding: 11px;
-    background: rgba(255, 255, 255, .065);
-    border: 1px solid rgba(255, 255, 255, .1);
-    border-radius: 11px;
-}
-
-.tarjeta-info-empresa {
-    margin-bottom: 6px;
-    color: #FFFFFF;
-    font-size: 11px;
-    font-weight: 950;
-}
-
-.tarjeta-info-numero {
-    color: #BFDBFE;
-    font-size: 11px;
-    overflow-wrap: anywhere;
-}
-
-.tarjeta-info-sin-datos {
-    padding: 11px;
-    color: #CBD5E1;
-    background: rgba(255, 255, 255, .06);
-    border-radius: 9px;
-    font-size: 11px;
-}
-
-@media (max-width: 600px) {
-    .tarjeta-info-contenido {
-        padding: 10px;
-    }
-
-    .tarjeta-info-fila {
-        padding: 8px 0;
-    }
-}
-
-/* OCULTAR DETALLES CUANDO ESTÁ CERRADO */
-
-.panel-inferior:not(.expandido) .datos-cliente,
-.panel-inferior:not(.expandido) .progreso,
-.panel-inferior:not(.expandido) .barra,
-.panel-inferior:not(.expandido) .estado-gps,
-.panel-inferior:not(.expandido) .mensaje {
-    display: none;
-}
-
-/* =====================================================
-   PROGRESO
-===================================================== */
-
-.barra {
-    width: 100%;
-    height: 6px;
-    margin: 8px 0 9px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, .14);
-    border-radius: 20px;
-}
-
-#barraProgreso {
-    width: 0%;
-    height: 100%;
-    background: linear-gradient(90deg, #E9B949, #4ADE80);
-    border-radius: 20px;
-    transition: width .4s ease;
-    box-shadow: 0 0 10px rgba(74, 222, 128, .25);
-}
-
-/* =====================================================
-   BOTONES DE ACCIÓN
-===================================================== */
-
-.botones-accion {
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
+.actions {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr .65fr;
     gap: 9px;
-    width: 100%;
-    margin-top: 10px;
+    margin-top: 14px;
 }
 
-.botones-accion button {
-    flex: 1 1 0;
-    width: 50%;
-    min-width: 0;
-    min-height: 42px;
-    padding: 0 7px;
-    border: 1px solid rgba(255, 255, 255, .14);
+.btn {
+    min-height: 46px;
+    padding: 10px 13px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 0;
     border-radius: 11px;
-    font-size: 9px;
-    font-weight: 950;
+
+    color: white;
+    background: linear-gradient(135deg, #1769aa, #104d80);
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 850;
     letter-spacing: .35px;
-    white-space: nowrap;
-    transition: transform .15s ease, filter .15s ease;
+
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(23,105,170,.2);
+
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
 }
 
-.botones-accion button:active {
+.btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgba(23,105,170,.25);
+    filter: brightness(1.06);
+}
+
+.btn:active:not(:disabled) {
     transform: scale(.97);
 }
 
-/* VER MÁS INFORMACIÓN */
-
-.btn-detalles {
-    color: #FFFFFF;
-    background: linear-gradient(135deg, #2369C9, #174DA0);
-    box-shadow: 0 4px 12px rgba(23, 105, 170, .2);
+.btn:focus-visible,
+.fab:focus-visible {
+    outline: 3px solid rgba(230,165,46,.7);
+    outline-offset: 3px;
 }
 
-.btn-detalles:hover {
-    filter: brightness(1.12);
-}
-
-/* REGISTRAR VISITA */
-
-.boton-visita {
-    color: #FFFFFF;
-    background: linear-gradient(135deg, #19B875, #108052);
-    box-shadow: 0 4px 12px rgba(22, 163, 106, .22);
-}
-
-.boton-visita:hover:not(:disabled) {
-    filter: brightness(1.1);
-}
-
-.boton-visita:disabled {
-    color: #D1D5DB;
-    background: #526579;
+.btn.alt {
+    color: #17476e;
+    background: #e9f1f8;
+    border: 1px solid #d7e4ef;
     box-shadow: none;
-    opacity: .75;
 }
 
-/* =====================================================
-   GPS Y MENSAJES
-===================================================== */
-
-.estado-gps {
-    margin-top: 9px;
-    color: #86EFAC;
-    font-size: 10px;
-    font-weight: 800;
-    text-align: center;
+.btn.stop {
+    color: white;
+    background: linear-gradient(135deg, #d94b4b, #b82e35);
+    box-shadow: 0 4px 10px rgba(217,67,67,.17);
 }
 
-.mensaje {
-    margin-top: 6px;
-    padding: 8px 10px;
-    color: #FDE68A;
-    background: rgba(233, 185, 73, .09);
-    border: 1px solid rgba(233, 185, 73, .16);
-    border-radius: 9px;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1.4;
-    text-align: center;
+.btn:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+    filter: grayscale(.25);
+    box-shadow: none;
 }
 
-/* PANEL EXPANDIDO */
+/* ---------- HERRAMIENTAS DEL MAPA ---------- */
 
-.panel-inferior.expandido {
-    max-height: 55vh;
+.maptools {
+    position: fixed;
+    z-index: 900;
+
+    top: 91px;
+    right: 14px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
 }
 
-/* =====================================================
-   MARCADORES DE CLIENTES
-   Conserva las clases que utiliza tu JavaScript.
-===================================================== */
+.fab {
+    min-height: 42px;
+    padding: 0 14px;
 
-.pin-cliente {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 25px;
-    height: 25px;
-    border: 2px solid #FFFFFF;
-    border-radius: 50% 50% 50% 0;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, .38);
-    transform: rotate(-45deg);
+    gap: 7px;
+
+    color: var(--navy);
+    background: rgba(255,255,255,.96);
+
+    border: 1px solid rgba(16,43,70,.1);
+    border-radius: 11px;
+
+    box-shadow: 0 4px 13px rgba(10,30,50,.15);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 750;
+
+    cursor: pointer;
+
+    transition: transform .15s ease, background .15s ease;
 }
 
-.pin-cliente span {
-    color: #FFFFFF;
-    font-size: 11px;
-    font-weight: 950;
-    transform: rotate(45deg);
+.fab:hover {
+    transform: translateY(-2px);
+    background: white;
 }
 
-.pin-pendiente {
-    background: #E9A12B;
+.fab:active {
+    transform: scale(.96);
 }
 
-.pin-actual {
-    width: 34px;
-    height: 34px;
-    background: #1769AA;
-    border: 3px solid #FFFFFF;
-    box-shadow:
-        0 0 0 5px rgba(23, 105, 170, .23),
-        0 4px 10px rgba(0, 0, 0, .4);
-    animation: pulso-cliente 1.8s infinite;
+/* ---------- MARCADORES LEAFLET ---------- */
+
+.leaflet-marker-icon {
+    transition: filter .15s ease;
 }
 
-.pin-actual span {
-    color: #FFFFFF;
+.leaflet-marker-icon:hover {
+    filter: brightness(1.08);
 }
 
-.pin-visitado {
-    background: #8795A5;
+.marker-cam,
+.marker-aft,
+.marker-user {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-@keyframes pulso-cliente {
-    0% {
-        box-shadow:
-            0 0 0 0 rgba(23, 105, 170, .42),
-            0 3px 9px rgba(0, 0, 0, .3);
-    }
+/* ---------- POPUPS DEL MAPA ---------- */
 
-    70% {
-        box-shadow:
-            0 0 0 10px rgba(23, 105, 170, 0),
-            0 3px 9px rgba(0, 0, 0, .3);
-    }
-
-    100% {
-        box-shadow:
-            0 0 0 0 rgba(23, 105, 170, 0),
-            0 3px 9px rgba(0, 0, 0, .3);
-    }
+.leaflet-popup-content-wrapper {
+    border-radius: 13px;
+    box-shadow: 0 5px 20px rgba(10,30,50,.2);
 }
 
-/* =====================================================
-   LEAFLET
-===================================================== */
+.leaflet-popup-content {
+    margin: 13px 16px;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.leaflet-popup-content b {
+    color: var(--navy);
+}
+
+.leaflet-popup-tip {
+    box-shadow: 0 3px 8px rgba(10,30,50,.1);
+}
+
+/* ---------- CONTROLES LEAFLET ---------- */
 
 .leaflet-control-zoom {
-    border: none !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .2) !important;
-    border-radius: 12px !important;
     overflow: hidden;
+    border: 0 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 3px 12px rgba(10,30,50,.16) !important;
 }
 
 .leaflet-control-zoom a {
     width: 36px !important;
     height: 36px !important;
     line-height: 36px !important;
+
     color: var(--navy) !important;
-    background: #FFFFFF !important;
-    border: none !important;
-    font-weight: 800 !important;
+    background: white !important;
+    border: 0 !important;
+
+    font-size: 20px !important;
 }
 
 .leaflet-control-zoom a:hover {
-    color: var(--blue) !important;
-    background: #EEF5FC !important;
+    background: #edf4fa !important;
 }
 
 .leaflet-control-attribution {
-    padding: 3px 7px !important;
-    color: #475569 !important;
-    background: rgba(255, 255, 255, .82) !important;
-    border-radius: 7px 0 0 0;
-    font-size: 8px !important;
-    backdrop-filter: blur(6px);
+    font-size: 9px !important;
+    background: rgba(255,255,255,.8) !important;
 }
 
-.leaflet-popup-content-wrapper {
-    border-radius: 13px !important;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, .2) !important;
-}
+/* ---------- TABLET ---------- */
 
-.leaflet-popup-content {
-    margin: 13px 15px !important;
-    color: var(--navy) !important;
-    font-family: inherit !important;
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.leaflet-popup-tip {
-    background: #FFFFFF !important;
-}
-
-/* =====================================================
-   COMPUTADOR
-===================================================== */
-
-@media (min-width: 768px) {
-    .panel-superior {
-        top: 15px;
-        left: 15px;
-        right: auto;
-        width: 390px;
-        padding: 15px;
+@media (max-width: 900px) {
+    .panel {
+        width: min(620px, calc(100% - 26px));
     }
 
-    .indicacion {
-        top: 130px;
-        left: 15px;
-        width: 290px;
-    }
-
-    .panel-inferior {
-        left: 15px;
-        right: auto;
-        bottom: 15px;
-        width: 380px;
-        max-height: 48vh;
-    }
-
-    .panel-inferior.expandido {
-        max-height: 65vh;
+    .maptools {
+        top: 88px;
+        right: 12px;
     }
 }
 
-/* =====================================================
-   TELÉFONOS
-===================================================== */
+/* ---------- CELULARES ---------- */
 
 @media (max-width: 600px) {
-    .panel-superior {
-        top: 7px;
-        left: 7px;
-        right: 7px;
-        padding: 9px;
-        border-radius: 14px;
-    }
-
-    .nombre-marca {
-        font-size: 11px;
-    }
-
-    .marca {
-        gap: 6px;
-        margin-bottom: 9px;
-    }
-
-    .acciones-superiores {
-        gap: 5px;
-    }
-
-    .btn-control-superior {
-        width: 33px;
-        height: 32px;
-        border-radius: 9px;
-        font-size: 16px;
-    }
-
-    .btn-salir {
-        height: 32px;
-        padding: 0 9px;
-        font-size: 8px;
-    }
-
-    #selectorZona,
-    .btn-zona {
-        height: 37px;
-        font-size: 10px;
-    }
-
-    .btn-zona {
-        min-width: 52px;
-        padding: 0 12px;
-    }
-
-    .btn-listado-clientes {
-        min-height: 32px;
-        padding: 7px 8px;
-        font-size: 8px;
-        gap: 5px;
-    }
-
-    .icono-listado {
-        font-size: 16px;
-    }
-
-    .indicacion {
-        top: 105px;
-        left: 7px;
-        width: min(235px, calc(100% - 75px));
-        padding: 9px 11px;
-        border-radius: 11px;
-    }
-
-    .indicacion-pequena {
-        font-size: 7px;
-    }
-
-    #instruccion {
-        font-size: 11px;
-    }
-
-    #distanciaGiro {
-        font-size: 9px;
-    }
-
-    .panel-inferior {
-        left: 7px;
-        right: 7px;
-        bottom: max(7px, env(safe-area-inset-bottom));
-        padding: 9px 11px;
-        max-height: 38vh;
-        border-radius: 15px;
-    }
-
-    .panel-inferior.expandido {
-        max-height: 55vh;
-    }
-
-    #nombreCliente {
-        font-size: 14px;
-    }
-
-    .cliente-etiqueta {
-        font-size: 8px;
-    }
-
-    .progreso {
-        font-size: 9px;
-    }
-
-    .botones-accion {
+    .top {
+        top: 10px;
+        left: 10px;
+        right: 10px;
         gap: 7px;
+    }
+
+    .top .pill {
+        min-height: 45px;
+        padding: 8px 12px;
+        border-radius: 11px;
+        font-size: 12px;
+    }
+
+    .top .pill small {
+        font-size: 9px;
+    }
+
+    #gpsBadge {
+        min-height: 39px;
+        padding: 0 10px;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    .maptools {
+        top: 68px;
+        right: 10px;
+        gap: 7px;
+    }
+
+    .fab {
+        min-height: 38px;
+        padding: 0 11px;
+        border-radius: 10px;
+        font-size: 11px;
+    }
+
+    .panel {
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        width: calc(100% - 20px);
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    #destName {
         margin-top: 8px;
+        font-size: 18px;
     }
 
-    .botones-accion button {
-        min-height: 37px;
-        font-size: 8px;
+    #instruction {
+        font-size: 12px;
+        line-height: 1.4;
     }
 
-    .estado-gps {
+    .metrics {
+        gap: 6px;
+        margin-top: 11px;
+    }
+
+    .metrics span {
+        min-height: 38px;
+        padding: 7px 4px;
+        font-size: 10px;
+        border-radius: 8px;
+    }
+
+    .actions {
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .btn {
+        min-height: 43px;
+        padding: 8px 5px;
+        border-radius: 9px;
         font-size: 9px;
-    }
-
-    .mensaje {
-        font-size: 9px;
+        letter-spacing: 0;
     }
 }
 
-/* =====================================================
-   PANTALLAS PEQUEÑAS
-===================================================== */
+/* ---------- CELULARES PEQUEÑOS ---------- */
 
 @media (max-width: 380px) {
-    .panel-superior {
-        padding: 7px;
+    .top .pill {
+        padding: 7px 9px;
+        font-size: 11px;
     }
 
-    .nombre-marca {
+    #gpsBadge {
+        padding: 0 8px;
+        font-size: 9px;
+    }
+
+    .panel {
+        padding: 12px;
+    }
+
+    #destName {
+        font-size: 16px;
+    }
+
+    #instruction {
+        font-size: 11px;
+    }
+
+    .metrics span {
+        font-size: 9px;
+    }
+
+    .btn {
+        font-size: 8px;
+    }
+
+    .fab {
+        min-height: 35px;
+        padding: 0 9px;
         font-size: 10px;
-        letter-spacing: .7px;
-    }
-
-    .btn-control-superior {
-        width: 29px;
-        height: 29px;
-        font-size: 14px;
-    }
-
-    .btn-salir {
-        height: 29px;
-        padding: 0 7px;
-        font-size: 7px;
-    }
-
-    .btn-listado-clientes {
-        padding: 6px;
-        font-size: 7px;
-    }
-
-    .indicacion {
-        top: 96px;
-        width: min(215px, calc(100% - 65px));
-    }
-
-    .panel-inferior {
-        max-height: 36vh;
-        padding: 8px 9px;
-    }
-
-    #nombreCliente {
-        font-size: 13px;
-    }
-
-    .botones-accion button {
-        font-size: 7px;
-        padding: 0 3px;
     }
 }
 
-/* =====================================================
-   PANTALLAS MUY BAJAS
-===================================================== */
+/* ---------- PANTALLAS MUY BAJAS ---------- */
 
-@media (max-height: 650px) {
-    .panel-inferior {
-        max-height: 34vh;
-        padding: 7px 10px;
+@media (max-height: 650px) and (max-width: 600px) {
+    .panel {
+        padding: 10px 12px;
     }
 
-    .panel-inferior.expandido {
-        max-height: 48vh;
+    #destName {
+        margin: 5px 0;
+        font-size: 16px;
     }
 
-    .panel-inferior::before {
-        margin-bottom: 6px;
+    #instruction {
+        font-size: 10px;
+        line-height: 1.3;
     }
 
-    #nombreCliente {
-        font-size: 13px;
-        margin: 3px 0 4px;
+    .metrics {
+        margin-top: 7px;
     }
 
-    .botones-accion button {
-        min-height: 33px;
+    .metrics span {
+        min-height: 32px;
     }
-}
 
-/* =====================================================
-   ACCESIBILIDAD Y MOVIMIENTO
-===================================================== */
+    .actions {
+        margin-top: 7px;
+    }
 
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        scroll-behavior: auto !important;
-        transition-duration: .01ms !important;
+    .btn {
+        min-height: 37px;
     }
 }
