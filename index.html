@@ -1776,13 +1776,20 @@ function validarClientes() {
         const sinCoordenadas =
             cliente.lat === null && cliente.lng === null;
 
-        const coordenadasValidas =
-            Number.isFinite(cliente.lat) &&
-            Number.isFinite(cliente.lng) &&
-            cliente.lat >= -90 &&
-            cliente.lat <= 90 &&
-            cliente.lng >= -180 &&
-            cliente.lng <= 180;
+const lat = Number(cliente.lat);
+const lng = Number(cliente.lng);
+
+const coordenadasValidas =
+    cliente.lat !== null &&
+    cliente.lng !== null &&
+    cliente.lat !== "" &&
+    cliente.lng !== "" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180;
 
         if (!sinCoordenadas && !coordenadasValidas) {
             errores.push(
@@ -3574,32 +3581,80 @@ if (
 function ajustarMapa() {
 
     const puntos = clientes
-        .filter(cliente =>
-            Number.isFinite(cliente.lat) &&
-            Number.isFinite(cliente.lng)
-        )
+        .filter(cliente => {
+
+            // Ignorar registros sin coordenadas
+            if (
+                cliente.lat === null ||
+                cliente.lat === undefined ||
+                cliente.lng === null ||
+                cliente.lng === undefined ||
+                cliente.lat === "" ||
+                cliente.lng === ""
+            ) {
+                return false;
+            }
+
+            const lat = Number(cliente.lat);
+            const lng = Number(cliente.lng);
+
+            // Validar rangos geográficos
+            return (
+                Number.isFinite(lat) &&
+                Number.isFinite(lng) &&
+                lat >= -90 &&
+                lat <= 90 &&
+                lng >= -180 &&
+                lng <= 180
+            );
+        })
         .map(cliente => [
-            cliente.lat,
-            cliente.lng
+            Number(cliente.lat),
+            Number(cliente.lng)
         ]);
 
-    if (ubicacionUsuario) {
+    // Agregar ubicación actual del GPS, si existe
+    if (
+        ubicacionUsuario &&
+        Number.isFinite(Number(ubicacionUsuario.lat)) &&
+        Number.isFinite(Number(ubicacionUsuario.lng))
+    ) {
         puntos.push([
-            ubicacionUsuario.lat,
-            ubicacionUsuario.lng
+            Number(ubicacionUsuario.lat),
+            Number(ubicacionUsuario.lng)
         ]);
     }
 
-    if (puntos.length === 0) return;
+    // Si no hay coordenadas, no intentar ajustar el mapa
+    if (puntos.length === 0) {
 
+        console.warn(
+            "No hay clientes con coordenadas válidas para mostrar."
+        );
+
+        map.setView(coordenadasIniciales, 14);
+
+        return;
+    }
+
+    // Calcular los límites de todos los puntos
     const limites = L.latLngBounds(puntos);
 
-    map.fitBounds(
-        limites,
-        {
-            padding: [40, 100],
-            maxZoom: 15
-        }
+    // Ajustar el mapa para mostrar todos los destinos
+    map.fitBounds(limites, {
+        padding: [40, 100],
+        maxZoom: 15,
+        animate: true
+    });
+
+    // Corregir dimensiones de Leaflet
+    setTimeout(() => {
+        map.invalidateSize(true);
+    }, 300);
+
+    console.log(
+        "Mapa ajustado correctamente. Puntos:",
+        puntos.length
     );
 }
 
@@ -3723,51 +3778,7 @@ function iniciarRecorrido() {
 }
 
 
-function detenerRecorrido() {
 
-    recorridoIniciado = false;
-    recorridoDetenido = true;
-
-    cancelarSolicitudRuta();
-
-    if (ruta) {
-        map.removeLayer(ruta);
-        ruta = null;
-    }
-
-    pasosRuta = [];
-    pasoActual = 0;
-
-    if (watchGPS !== null) {
-        navigator.geolocation.clearWatch(watchGPS);
-        watchGPS = null;
-    }
-
-    seguimientoGPSActivo = false;
-
-    if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-    }
-
-    elemento("startBtn").textContent =
-        "▶ CONTINUAR RECORRIDO";
-
-    actualizarEstadoSistema(
-        "Recorrido detenido",
-        "advertencia"
-    );
-
-    mostrarInstruccion(
-        "Recorrido detenido. Puedes continuar cuando estés listo."
-    );
-
-    mostrarMensaje(
-        "Tu progreso se conserva. Puedes continuar el recorrido.",
-        "success"
-    );
-
-    actualizarPanel();
-}
 
         
 function detenerRecorrido() {
@@ -3917,14 +3928,7 @@ if (
             actualizarPanel();
 
 
-            const actual = obtenerClienteActual();
 
-const esActual = Boolean(
-    actual &&
-    grupo.tarjetas.some(t => t.id === actual.id)
-);
-
-marcador.setZIndexOffset(esActual ? 2000 : 0);
 
             /* Revisar si se completaron las visitas */
 
