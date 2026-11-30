@@ -648,3 +648,21 @@ button {
     }
 
 }
+
+
+/* =========================================
+   OCULTAR LISTADO DE CLIENTES
+========================================= */
+
+#clientList {
+    display: none !important;
+}
+
+/* Ocultar también el botón de mostrar clientes */
+
+#toggleClients {
+    display: none !important;
+}
+
+
+
