@@ -1,4 +1,3 @@
-```javascript
 /* ==========================================================
    NAVEGACIÓN SANTA LUCÍA 2 · CAM / AFT
    Datos originales de los 72 clientes conservados.
