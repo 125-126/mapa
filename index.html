@@ -1419,6 +1419,46 @@ body {
     border-top-color: #10243b !important;
 }
 
+
+
+        .marker-grupo.actual {
+    width: 54px !important;
+    height: 54px !important;
+    background: #f59e0b !important;
+    border: 4px solid #ffffff !important;
+    font-size: 19px !important;
+    z-index: 9999 !important;
+    animation: pulsoDestino 1.5s infinite;
+}
+
+@keyframes pulsoDestino {
+
+    0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, .65);
+    }
+
+    70% {
+        box-shadow: 0 0 0 15px rgba(245, 158, 11, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    }
+
+}
+
+.nombre-cliente-mapa {
+    background: #10243b !important;
+    color: white !important;
+    border: 2px solid white !important;
+    border-radius: 9px !important;
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,.35) !important;
+    white-space: nowrap !important;
+}
+
         
         
     </style>
@@ -1817,14 +1857,14 @@ function validarClientes() {
 
         let ultimaActualizacionRuta = 0;
 
-        let seguimientoGPSActivo = false;
+let seguimientoGPSActivo = false;
 
-        let capaActual = null;
+let capaActual = null;
 
-        let mapaInicializado = false;
+let mapaInicializado = false;
 
-        let vozActiva = false;
 let recorridoDetenido = false;
+
 let ultimoClienteAnunciado = null;
         
 
@@ -2011,10 +2051,7 @@ let ultimoClienteAnunciado = null;
 
 function hablar(mensaje) {
 
-    if (!vozActiva) return;
-
-    if (!("speechSynthesis" in window)) {
-        console.error("Este navegador no soporta voz.");
+    if (!vozActiva || !("speechSynthesis" in window)) {
         return;
     }
 
@@ -2022,16 +2059,15 @@ function hablar(mensaje) {
 
     const voz = new SpeechSynthesisUtterance(mensaje);
 
-    // Voz en español
     voz.lang = "es-MX";
-    voz.rate = 0.92;
+    voz.rate = 0.90;
     voz.pitch = 1;
     voz.volume = 1;
 
     const voces = window.speechSynthesis.getVoices();
 
     const vozEspanol = voces.find(v =>
-        v.lang.toLowerCase().startsWith("es")
+        v.lang && v.lang.toLowerCase().startsWith("es")
     );
 
     if (vozEspanol) {
@@ -2309,51 +2345,38 @@ function obtenerCorrelativoGrupo(grupo) {
 // Crear icono del grupo
 function crearIconoGrupo(grupo) {
 
-    // Cantidad de tarjetas que todavía están pendientes
     const cantidadPendiente = grupo.tarjetas.filter(
         tarjeta => !visitados.includes(tarjeta.id)
     ).length;
 
-    // Obtener la tarjeta que se está trabajando actualmente
     const actual = obtenerClienteActual();
 
-    // Comprobar si este grupo contiene la tarjeta actual
     const esActual = Boolean(
         actual &&
         grupo.tarjetas.some(tarjeta => tarjeta.id === actual.id)
     );
 
-    // Obtener el correlativo del grupo
     const numero = obtenerCorrelativoGrupo(grupo);
 
-    // Crear el icono del marcador
     return L.divIcon({
 
         className: "icono-grupo-cliente",
 
         html: `
             <div class="marker-grupo ${esActual ? "actual" : ""}">
-
-                <span class="marker-numero">
-                    ${numero}
-                </span>
+                <span class="marker-numero">${numero}</span>
 
                 ${
                     grupo.tarjetas.length > 1
-                        ? `
-                            <span class="marker-cantidad">
-                                ${grupo.tarjetas.length}
-                            </span>
-                        `
+                        ? `<span class="marker-cantidad">${grupo.tarjetas.length}</span>`
                         : ""
                 }
-
             </div>
         `,
 
-        iconSize: esActual ? [48, 48] : [42, 42],
+        iconSize: esActual ? [54, 54] : [42, 42],
 
-        iconAnchor: esActual ? [24, 24] : [21, 21]
+        iconAnchor: esActual ? [27, 27] : [21, 21]
 
     });
 }
@@ -3652,10 +3675,14 @@ function iniciarRecorrido() {
     const actual = obtenerClienteActual();
 
     if (!actual) {
-        mostrarMensaje("Ya completaste todas las visitas.", "success");
+        mostrarMensaje(
+            "Ya completaste todas las visitas.",
+            "success"
+        );
         return;
     }
 
+    // Si ya está activo, detenerlo.
     if (recorridoIniciado) {
         detenerRecorrido();
         return;
@@ -3677,23 +3704,69 @@ function iniciarRecorrido() {
     actualizarPanel();
     pintarMarcadores();
 
-    // Activar la voz desde el clic del usuario
-    hablar(
-        `Comenzamos el recorrido. Primera tarjeta. Cliente ${actual.nombre}.`
-    );
-
     mostrarInstruccion(
         `PRIMER DESTINO: ${actual.nombre}. Buscando tu ubicación.`
     );
+
+    hablar(
+        `Comenzamos el recorrido. Cliente ${actual.nombre}.`
+    );
+
+    ultimoClienteAnunciado = actual.id;
 
     mostrarMensaje(
         `Dirigiéndote a ${actual.nombre}.`,
         "success"
     );
 
-    ultimoClienteAnunciado = actual.id;
-
     activarGPS();
+}
+
+
+function detenerRecorrido() {
+
+    recorridoIniciado = false;
+    recorridoDetenido = true;
+
+    cancelarSolicitudRuta();
+
+    if (ruta) {
+        map.removeLayer(ruta);
+        ruta = null;
+    }
+
+    pasosRuta = [];
+    pasoActual = 0;
+
+    if (watchGPS !== null) {
+        navigator.geolocation.clearWatch(watchGPS);
+        watchGPS = null;
+    }
+
+    seguimientoGPSActivo = false;
+
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+
+    elemento("startBtn").textContent =
+        "▶ CONTINUAR RECORRIDO";
+
+    actualizarEstadoSistema(
+        "Recorrido detenido",
+        "advertencia"
+    );
+
+    mostrarInstruccion(
+        "Recorrido detenido. Puedes continuar cuando estés listo."
+    );
+
+    mostrarMensaje(
+        "Tu progreso se conserva. Puedes continuar el recorrido.",
+        "success"
+    );
+
+    actualizarPanel();
 }
 
         
@@ -3843,6 +3916,15 @@ if (
 
             actualizarPanel();
 
+
+            const actual = obtenerClienteActual();
+
+const esActual = Boolean(
+    actual &&
+    grupo.tarjetas.some(t => t.id === actual.id)
+);
+
+marcador.setZIndexOffset(esActual ? 2000 : 0);
 
             /* Revisar si se completaron las visitas */
 
