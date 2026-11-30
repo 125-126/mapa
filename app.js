@@ -80,7 +80,7 @@ const clientes = [
 
 // OSRM instalado en la computadora que sirve esta página.
 // En el celular, abrí la página usando la IP local de la PC.
-const OSRM_URL = `http://${location.hostname}:5000`;
+const OSRM_URL = 'https://router.project-osrm.org';
 
 const $ = id => document.getElementById(id);
 const dinero = n => '$' + Number(n || 0).toFixed(2);
