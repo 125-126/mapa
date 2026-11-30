@@ -1294,6 +1294,111 @@ body {
     width: 100% !important;
 }
 
+
+
+        /* MARCADOR CON CORRELATIVO Y CANTIDAD DE TARJETAS */
+.marker-grupo {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2563eb;
+    color: #fff;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    font-size: 15px;
+    font-weight: 900;
+    box-shadow: 0 3px 10px rgba(0,0,0,.4);
+}
+
+.marker-grupo.actual {
+    background: #f59e0b;
+    width: 48px;
+    height: 48px;
+    font-size: 17px;
+}
+
+.marker-cantidad {
+    position: absolute;
+    top: -9px;
+    right: -10px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dc2626;
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+/* VENTANA CON TODAS LAS TARJETAS */
+.popup-tarjetas {
+    min-width: 245px;
+    max-width: 310px;
+}
+
+.popup-tarjetas-titulo {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #10243b;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.popup-tarjeta {
+    padding: 9px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.popup-tarjeta strong {
+    display: block;
+    color: #10243b;
+    font-size: 12px;
+}
+
+.popup-tarjeta small {
+    display: block;
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.popup-tarjeta button {
+    width: 100%;
+    margin-top: 7px;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: #10243b;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.popup-tarjeta button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.popup-estado {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+
+        
         
     </style>
 </head>
@@ -1693,6 +1798,7 @@ function validarClientes() {
         let marcadorGPS = null;
 
         let marcadores = {};
+        let tarjetaSeleccionada = null;
 
         let ruta = null;
 
@@ -2041,13 +2147,25 @@ function validarClientes() {
            10. OBTENER EL SIGUIENTE DESTINO
         ===================================================== */
 
-        function obtenerClienteActual() {
+function obtenerClienteActual() {
 
-            return clientes.find(
-                cliente => !visitados.includes(cliente.id)
-            ) || null;
+    // Si el usuario seleccionó una tarjeta específica,
+    // esa tarjeta será el destino mientras siga pendiente.
+    if (
+        tarjetaSeleccionada &&
+        !visitados.includes(tarjetaSeleccionada.id)
+    ) {
+        return tarjetaSeleccionada;
+    }
 
-        }
+    // Si ya fue visitada, liberar la selección.
+    tarjetaSeleccionada = null;
+
+    // Continuar con el siguiente cliente pendiente.
+    return clientes.find(
+        cliente => !visitados.includes(cliente.id)
+    ) || null;
+}
 
 
         /* =====================================================
@@ -2089,253 +2207,319 @@ function validarClientes() {
 
 
 /* =====================================================
-   12. MARCADORES CON SEPARACIÓN VISUAL
+   12. MARCADORES AGRUPADOS POR CLIENTE
 ===================================================== */
 
-// Obtener todos los clientes que tienen coordenadas válidas
-function obtenerClientesConCoordenadas() {
-    return clientes.filter(cliente =>
-        Number.isFinite(cliente.lat) &&
-        Number.isFinite(cliente.lng) &&
-        cliente.lat >= -90 &&
-        cliente.lat <= 90 &&
-        cliente.lng >= -180 &&
-        cliente.lng <= 180
+let gruposClientesMapa = [];
+let marcadoresGrupos = {};
+
+
+// Agrupar por código de cliente y coordenadas
+function agruparClientesMapa() {
+
+    const grupos = new Map();
+
+    clientes.forEach(cliente => {
+
+        const lat = Number(cliente.lat);
+        const lng = Number(cliente.lng);
+
+        if (
+            cliente.lat === null ||
+            cliente.lng === null ||
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng) ||
+            lat < -90 || lat > 90 ||
+            lng < -180 || lng > 180
+        ) {
+            return;
+        }
+
+        const codigo = String(
+            cliente.codigo_cliente || cliente.id
+        ).trim();
+
+        // La ubicación forma parte de la clave:
+        // no se mezclan clientes diferentes.
+        const clave = [
+            codigo,
+            lat.toFixed(7),
+            lng.toFixed(7)
+        ].join("|");
+
+        if (!grupos.has(clave)) {
+            grupos.set(clave, {
+                clave: clave,
+                codigo_cliente: codigo,
+                nombre: cliente.nombre,
+                lat: lat,
+                lng: lng,
+                tarjetas: []
+            });
+        }
+
+        grupos.get(clave).tarjetas.push(cliente);
+    });
+
+    gruposClientesMapa = Array.from(grupos.values());
+
+    // Ordenar tarjetas por orden_bloque
+    gruposClientesMapa.forEach(grupo => {
+        grupo.tarjetas.sort((a, b) =>
+            Number(a.orden_bloque || 999999) -
+            Number(b.orden_bloque || 999999)
+        );
+    });
+
+    return gruposClientesMapa;
+}
+
+
+// Crear el correlativo visible del marcador
+function obtenerCorrelativoGrupo(grupo) {
+
+    const pendiente = grupo.tarjetas.find(
+        tarjeta => !visitados.includes(tarjeta.id)
+    );
+
+    const tarjeta = pendiente || grupo.tarjetas[0];
+
+    // Si el archivo contiene correlativo, usarlo.
+    // Si no, utilizar orden_bloque.
+    return tarjeta.correlativo ??
+           tarjeta.orden_bloque ??
+           "?";
+}
+
+
+// Crear icono del grupo
+function crearIconoGrupo(grupo) {
+
+    const cantidadPendiente = grupo.tarjetas.filter(
+        tarjeta => !visitados.includes(tarjeta.id)
+    ).length;
+
+    const actual = obtenerClienteActual();
+
+    const esActual = actual &&
+        grupo.tarjetas.some(tarjeta =>
+            tarjeta.id === actual.id
+        );
+
+    const numero = obtenerCorrelativoGrupo(grupo);
+
+    return L.divIcon({
+
+        className: "",
+
+        html: `
+            <div class="marker-grupo ${esActual ? "actual" : ""}">
+                ${numero}
+                ${
+                    grupo.tarjetas.length > 1
+                        ? `<span class="marker-cantidad">${grupo.tarjetas.length}</span>`
+                        : ""
+                }
+            </div>
+        `,
+
+        iconSize: esActual ? [48, 48] : [42, 42],
+
+        iconAnchor: esActual ? [24, 24] : [21, 21]
+
+    });
+}
+
+
+// Construir la ventana que muestra todas las tarjetas
+function crearPopupTarjetas(grupo) {
+
+    const contenedor = document.createElement("div");
+    contenedor.className = "popup-tarjetas";
+
+    const titulo = document.createElement("div");
+    titulo.className = "popup-tarjetas-titulo";
+
+    titulo.textContent =
+        "CLIENTE " + grupo.codigo_cliente +
+        " · " + grupo.tarjetas.length + " TARJETA(S)";
+
+    contenedor.appendChild(titulo);
+
+    grupo.tarjetas.forEach(cliente => {
+
+        const visitado = visitados.includes(cliente.id);
+
+        const fila = document.createElement("div");
+        fila.className = "popup-tarjeta";
+
+        const nombre = document.createElement("strong");
+        nombre.textContent = cliente.nombre || "Sin nombre";
+
+        const datos = document.createElement("small");
+
+        datos.textContent =
+            "Orden: " + (cliente.orden_bloque ?? "—") +
+            " | Tarjeta: " + (cliente.tarjeta ?? "—");
+
+        const codigo = document.createElement("small");
+        codigo.textContent = "Código: " + grupo.codigo_cliente;
+
+        const estado = document.createElement("span");
+        estado.className = "popup-estado";
+        estado.style.color = visitado ? "#16a34a" : "#d97706";
+        estado.textContent = visitado
+            ? "✓ VISITA COMPLETADA"
+            : "● PENDIENTE";
+
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.textContent = visitado
+            ? "VISITA COMPLETADA"
+            : "TRABAJAR ESTA TARJETA";
+
+        boton.disabled = visitado;
+
+        boton.addEventListener("click", function() {
+            seleccionarTarjeta(cliente);
+        });
+
+        fila.appendChild(nombre);
+        fila.appendChild(datos);
+        fila.appendChild(codigo);
+        fila.appendChild(estado);
+        fila.appendChild(boton);
+
+        contenedor.appendChild(fila);
+    });
+
+    return contenedor;
+}
+
+
+// Seleccionar una tarjeta específica
+function seleccionarTarjeta(cliente) {
+
+    if (visitados.includes(cliente.id)) {
+        mostrarMensaje(
+            "Esta tarjeta ya tiene la visita completada."
+        );
+        return;
+    }
+
+    tarjetaSeleccionada = cliente;
+
+    // Cerrar la ventana del marcador
+    map.closePopup();
+
+    // Centrar el mapa en la ubicación real del cliente
+    map.setView(
+        [Number(cliente.lat), Number(cliente.lng)],
+        18,
+        { animate: true }
+    );
+
+    // Actualizar destino en el panel inferior
+    actualizarPanel();
+
+    mostrarMensaje(
+        "Tarjeta seleccionada: " + cliente.tarjeta,
+        "success"
+    );
+
+    mostrarInstruccion(
+        "Tarjeta seleccionada. Presiona iniciar recorrido o continúa la navegación."
+    );
+
+    pintarMarcadores();
+
+    // Si el recorrido ya está iniciado,
+    // calcular inmediatamente la ruta hacia esa tarjeta.
+    if (recorridoIniciado && ubicacionUsuario) {
+        navegarAlActual();
+    }
+
+    console.log(
+        "Tarjeta seleccionada para trabajar:",
+        cliente
     );
 }
 
 
-// Calcular posiciones visuales para los marcadores
-// Los clientes que comparten coordenadas se separan en círculo
-// SIN modificar las coordenadas originales del cliente.
-function calcularPosicionesVisuales() {
-
-    const clientesValidos = obtenerClientesConCoordenadas();
-
-    const grupos = {};
-
-    // Agrupar clientes que tienen el mismo punto geográfico
-    clientesValidos.forEach(cliente => {
-
-        const clave =
-            cliente.lat.toFixed(6) + "_" +
-            cliente.lng.toFixed(6);
-
-        if (!grupos[clave]) {
-            grupos[clave] = [];
-        }
-
-        grupos[clave].push(cliente);
-
-    });
-
-    const posiciones = {};
-
-    Object.values(grupos).forEach(grupo => {
-
-        // Un solo cliente: dejarlo en su ubicación real
-        if (grupo.length === 1) {
-
-            const cliente = grupo[0];
-
-            posiciones[cliente.id] = [
-                cliente.lat,
-                cliente.lng
-            ];
-
-            return;
-
-        }
-
-        // Centro geográfico original
-        const latCentro = grupo[0].lat;
-        const lngCentro = grupo[0].lng;
-
-        // Separación en píxeles
-        const radio = grupo.length <= 4 ? 42 : 52;
-
-        // Convertir el centro a coordenadas de pantalla
-        const centroPunto = map.project(
-            L.latLng(latCentro, lngCentro),
-            map.getZoom()
-        );
-
-        // Distribuir los clientes en círculo
-        grupo.forEach((cliente, index) => {
-
-            const angulo =
-                (2 * Math.PI * index / grupo.length) -
-                Math.PI / 2;
-
-            const desplazamientoX =
-                Math.cos(angulo) * radio;
-
-            const desplazamientoY =
-                Math.sin(angulo) * radio;
-
-            const puntoDesplazado = L.point(
-                centroPunto.x + desplazamientoX,
-                centroPunto.y + desplazamientoY
-            );
-
-            const coordenadaVisual = map.unproject(
-                puntoDesplazado,
-                map.getZoom()
-            );
-
-            posiciones[cliente.id] = [
-                coordenadaVisual.lat,
-                coordenadaVisual.lng
-            ];
-
-        });
-
-    });
-
-    return posiciones;
-
-}
-
-
-// Pintar marcadores
+// Dibujar todos los grupos en el mapa
 function pintarMarcadores() {
 
-    const actual = obtenerClienteActual();
+    agruparClientesMapa();
 
-    const posicionesVisuales =
-        calcularPosicionesVisuales();
+    const clavesActuales = new Set(
+        gruposClientesMapa.map(grupo => grupo.clave)
+    );
 
-    clientes.forEach(cliente => {
+    // Eliminar marcadores que ya no existan
+    Object.keys(marcadoresGrupos).forEach(clave => {
 
-        const tieneCoordenadas =
-            Number.isFinite(cliente.lat) &&
-            Number.isFinite(cliente.lng) &&
-            cliente.lat >= -90 &&
-            cliente.lat <= 90 &&
-            cliente.lng >= -180 &&
-            cliente.lng <= 180;
+        if (!clavesActuales.has(clave)) {
+            map.removeLayer(marcadoresGrupos[clave]);
+            delete marcadoresGrupos[clave];
+        }
+    });
 
-        // Cliente sin coordenadas
-        if (!tieneCoordenadas) {
+    gruposClientesMapa.forEach(grupo => {
 
-            if (marcadores[cliente.id]) {
+        // No mostrar grupos que ya fueron completados
+        const pendientes = grupo.tarjetas.filter(
+            tarjeta => !visitados.includes(tarjeta.id)
+        );
 
-                map.removeLayer(marcadores[cliente.id]);
+        if (pendientes.length === 0) {
 
-                delete marcadores[cliente.id];
+            if (marcadoresGrupos[grupo.clave]) {
+                map.removeLayer(
+                    marcadoresGrupos[grupo.clave]
+                );
 
+                delete marcadoresGrupos[grupo.clave];
             }
 
             return;
-
         }
 
-        // Determinar estado
-        let estado = "pending";
+        const icono = crearIconoGrupo(grupo);
 
-        if (visitados.includes(cliente.id)) {
+        let marcador = marcadoresGrupos[grupo.clave];
 
-            estado = "visited";
+        if (marcador) {
 
-        } else if (
-            actual &&
-            actual.id === cliente.id
-        ) {
+            marcador.setIcon(icono);
 
-            estado = "actual";
-
-        }
-
-        // Crear icono conservando el diseño actual
-        const icono = crearIcono(
-            cliente.id,
-            estado
-        );
-
-        // Posición visual separada, sin cambiar cliente.lat/lng
-        const posicion =
-            posicionesVisuales[cliente.id] ||
-            [cliente.lat, cliente.lng];
-
-        if (marcadores[cliente.id]) {
-
-            // Actualizar icono y posición
-            marcadores[cliente.id].setIcon(icono);
-
-            marcadores[cliente.id].setLatLng(posicion);
+            marcador.setLatLng([
+                grupo.lat,
+                grupo.lng
+            ]);
 
         } else {
 
-            // Crear marcador
-            const marcador = L.marker(
-                posicion,
-                {
-                    icon: icono
-                }
+            marcador = L.marker(
+                [grupo.lat, grupo.lng],
+                { icon: icono }
             ).addTo(map);
 
-            // Popup
-            const popup = document.createElement("div");
-
-            const titulo = document.createElement("strong");
-
-            titulo.textContent = cliente.nombre;
-
-            const direccion = document.createElement("div");
-
-            direccion.textContent = cliente.direccion;
-
-            const tarjeta = document.createElement("div");
-
-            tarjeta.textContent =
-                "Tarjeta: " + cliente.tarjeta;
-
-            const estadoTexto = document.createElement("div");
-
-            estadoTexto.textContent =
-                estado === "visited"
-                    ? "Visita completada"
-                    : estado === "actual"
-                        ? "Destino actual"
-                        : "Pendiente";
-
-            popup.appendChild(titulo);
-            popup.appendChild(tarjeta);
-            popup.appendChild(direccion);
-            popup.appendChild(estadoTexto);
-
-            marcador.bindPopup(popup);
-
-            marcadores[cliente.id] = marcador;
-
+            marcadoresGrupos[grupo.clave] = marcador;
         }
 
+        // Al tocar el correlativo se muestran TODAS
+        // las tarjetas asociadas a ese cliente.
+        marcador.unbindPopup();
+
+        marcador.bindPopup(
+            crearPopupTarjetas(grupo),
+            {
+                maxWidth: 330,
+                closeButton: true,
+                autoPan: true
+            }
+        );
     });
-
-}
-
-
-// Reacomodar marcadores cuando cambie el zoom
-function recolocarMarcadores() {
-
-    const posiciones =
-        calcularPosicionesVisuales();
-
-    clientes.forEach(cliente => {
-
-        if (
-            marcadores[cliente.id] &&
-            posiciones[cliente.id]
-        ) {
-
-            marcadores[cliente.id].setLatLng(
-                posiciones[cliente.id]
-            );
-
-        }
-
-    });
-
 }
 
 
@@ -3792,11 +3976,8 @@ function ajustarMapa() {
 
 
 
-/* =====================================================
-   REACOMODAR MARCADORES AL CAMBIAR ZOOM
-===================================================== */
 
-map.on("zoomend", recolocarMarcadores);
+        
 
 
 
