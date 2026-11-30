@@ -1339,46 +1339,83 @@
            2. VALIDACIÓN DE LOS CLIENTES
         ===================================================== */
 
-        function validarClientes() {
 
-            if (!Array.isArray(clientes) || clientes.length === 0) {
-                throw new Error(
-                    "No hay destinos configurados."
-                );
-            }
+function validarClientes() {
+    if (!Array.isArray(clientes) || clientes.length === 0) {
+        throw new Error("No hay clientes cargados.");
+    }
 
-            const ids = new Set();
+    const errores = [];
 
-            clientes.forEach(cliente => {
+    clientes.forEach((cliente, index) => {
+        const numero = index + 1;
 
-                if (
-                    cliente.id === undefined ||
-                    cliente.id === null ||
-                    !cliente.nombre ||
-                    !cliente.direccion ||
-                    !Number.isFinite(cliente.lat) ||
-                    !Number.isFinite(cliente.lng) ||
-                    cliente.lat < -90 ||
-                    cliente.lat > 90 ||
-                    cliente.lng < -180 ||
-                    cliente.lng > 180
-                ) {
-                    throw new Error(
-                        "Existe un destino con información incorrecta."
-                    );
-                }
-
-                if (ids.has(cliente.id)) {
-                    throw new Error(
-                        "Hay identificadores de destinos repetidos."
-                    );
-                }
-
-                ids.add(cliente.id);
-
-            });
-
+        // Validar información básica
+        if (!cliente.nombre || !cliente.nombre.trim()) {
+            errores.push(`Registro ${numero}: falta el nombre.`);
         }
+
+        if (!cliente.tarjeta) {
+            errores.push(`Registro ${numero}: falta la tarjeta.`);
+        }
+
+        if (!cliente.direccion || !cliente.direccion.trim()) {
+            errores.push(`Registro ${numero}: falta la dirección.`);
+        }
+
+        if (
+            !Number.isFinite(Number(cliente.orden_bloque)) ||
+            Number(cliente.orden_bloque) < 1
+        ) {
+            errores.push(
+                `${cliente.nombre}: orden_bloque incorrecto.`
+            );
+        }
+
+        // Las dos coordenadas deben existir juntas o ser ambas null.
+        const sinCoordenadas =
+            cliente.lat === null && cliente.lng === null;
+
+        const coordenadasValidas =
+            Number.isFinite(cliente.lat) &&
+            Number.isFinite(cliente.lng) &&
+            cliente.lat >= -90 &&
+            cliente.lat <= 90 &&
+            cliente.lng >= -180 &&
+            cliente.lng <= 180;
+
+        if (!sinCoordenadas && !coordenadasValidas) {
+            errores.push(
+                `${cliente.nombre} (tarjeta ${cliente.tarjeta}): coordenadas incorrectas.`
+            );
+        }
+    });
+
+    if (errores.length > 0) {
+        console.error("Errores encontrados en clientes:", errores);
+        throw new Error(errores.join("\n"));
+    }
+
+    console.log("Validación correcta:", clientes.length, "clientes.");
+
+    console.log(
+        "Clientes con coordenadas:",
+        clientes.filter(c =>
+            Number.isFinite(c.lat) &&
+            Number.isFinite(c.lng)
+        ).length
+    );
+
+    console.log(
+        "Clientes sin coordenadas:",
+        clientes.filter(c =>
+            c.lat === null && c.lng === null
+        ).length
+    );
+
+    return true;
+}
+
 
 
         /* =====================================================
@@ -1787,88 +1824,115 @@
         }
 
 
-        /* =====================================================
-           12. PINTAR MARCADORES
-        ===================================================== */
 
-        function pintarMarcadores() {
+/* =====================================================
+   12. PINTAR MARCADORES
+===================================================== */
 
-            const actual = obtenerClienteActual();
+function pintarMarcadores() {
 
-            clientes.forEach(cliente => {
+    const actual = obtenerClienteActual();
 
-                let estado = "pending";
+    clientes.forEach(cliente => {
 
-                if (visitados.includes(cliente.id)) {
+        // Verificar que el cliente tenga coordenadas válidas
+        const tieneCoordenadas =
+            Number.isFinite(cliente.lat) &&
+            Number.isFinite(cliente.lng) &&
+            cliente.lat >= -90 &&
+            cliente.lat <= 90 &&
+            cliente.lng >= -180 &&
+            cliente.lng <= 180;
 
-                    estado = "visited";
+        // Si no tiene coordenadas, no crear marcador
+        if (!tieneCoordenadas) {
 
-                } else if (
-                    actual &&
-                    actual.id === cliente.id
-                ) {
+            console.warn(
+                "Cliente sin coordenadas:",
+                cliente.nombre,
+                "Tarjeta:",
+                cliente.tarjeta
+            );
 
-                    estado = "actual";
+            // Si tenía un marcador anterior, eliminarlo
+            if (marcadores[cliente.id]) {
+                map.removeLayer(marcadores[cliente.id]);
+                delete marcadores[cliente.id];
+            }
 
-                }
+            return;
+        }
 
-                const icono = crearIcono(
-                    cliente.id,
-                    estado
-                );
+        let estado = "pending";
 
-                if (marcadores[cliente.id]) {
+        if (visitados.includes(cliente.id)) {
 
-                    marcadores[cliente.id].setIcon(icono);
+            estado = "visited";
 
-                } else {
+        } else if (
+            actual &&
+            actual.id === cliente.id
+        ) {
 
-                    const marcador = L.marker(
-
-                        [
-                            cliente.lat,
-                            cliente.lng
-                        ],
-
-                        {
-                            icon: icono
-                        }
-
-                    ).addTo(map);
-
-
-                    const popup = document.createElement("div");
-
-                    const titulo = document.createElement("strong");
-
-                    titulo.textContent = cliente.nombre;
-
-                    const direccion = document.createElement("div");
-
-                    direccion.textContent = cliente.direccion;
-
-                    const estadoTexto = document.createElement("div");
-
-                    estadoTexto.textContent =
-                        estado === "visited"
-                            ? "Visita completada"
-                            : estado === "actual"
-                                ? "Destino actual"
-                                : "Pendiente";
-
-                    popup.appendChild(titulo);
-                    popup.appendChild(direccion);
-                    popup.appendChild(estadoTexto);
-
-                    marcador.bindPopup(popup);
-
-                    marcadores[cliente.id] = marcador;
-
-                }
-
-            });
+            estado = "actual";
 
         }
+
+        const icono = crearIcono(
+            cliente.id,
+            estado
+        );
+
+        if (marcadores[cliente.id]) {
+
+            // Actualizar marcador existente
+            marcadores[cliente.id].setIcon(icono);
+
+        } else {
+
+            // Crear marcador nuevo
+            const marcador = L.marker(
+                [
+                    cliente.lat,
+                    cliente.lng
+                ],
+                {
+                    icon: icono
+                }
+            ).addTo(map);
+
+            // Crear contenido del popup
+            const popup = document.createElement("div");
+
+            const titulo = document.createElement("strong");
+            titulo.textContent = cliente.nombre;
+
+            const direccion = document.createElement("div");
+            direccion.textContent = cliente.direccion;
+
+            const estadoTexto = document.createElement("div");
+
+            estadoTexto.textContent =
+                estado === "visited"
+                    ? "Visita completada"
+                    : estado === "actual"
+                        ? "Destino actual"
+                        : "Pendiente";
+
+            popup.appendChild(titulo);
+            popup.appendChild(direccion);
+            popup.appendChild(estadoTexto);
+
+            marcador.bindPopup(popup);
+
+            marcadores[cliente.id] = marcador;
+
+        }
+
+    });
+
+}
+
 
 
         /* =====================================================
