@@ -749,50 +749,23 @@ button:active {
 
     
 </style>
-</head>
-
-<body>
 
 <header>
     <div>
         <h2>🗺️ Mi Ruta de Clientes</h2>
-        <div class="status">● Sistema de navegación activo</div>
+        <div class="status">
+            <span id="systemStatus">● Recorrido sin iniciar</span>
+        </div>
     </div>
-    <div>📍 GPS</div>
+    <div class="gps-indicator" id="gpsIndicator">
+        📍 GPS desconectado
+    </div>
 </header>
-
-<div class="dashboard">
-
-    <div class="stat">
-        <strong class="orange" id="currentCount">1</strong>
-        <span>Cliente actual</span>
-    </div>
-
-    <div class="stat">
-        <strong class="blue" id="pendingCount">0</strong>
-        <span>Pendientes</span>
-    </div>
-
-    <div class="stat">
-        <strong class="green" id="visitedCount">0</strong>
-        <span>Visitados</span>
-    </div>
-
-</div>
-
-<div class="progress-container">
-    <div class="progress-info">
-        <strong>Progreso de visitas</strong>
-        <span id="progressText">0%</span>
-    </div>
-    <div class="progress">
-        <div class="progress-bar" id="progressBar"></div>
-    </div>
-</div>
 
 <div class="layout">
 
-    <div>
+    <div class="map-section">
+
         <div id="map"></div>
 
         <div class="navigation">
@@ -801,9 +774,22 @@ button:active {
                 <div class="destination-icon">➤</div>
 
                 <div class="destination-info">
-                    <h3 id="destinationName">Buscando cliente...</h3>
-                    <p id="destinationAddress">Destino actual</p>
+                    <span class="destination-label">
+                        SIGUIENTE CLIENTE
+                    </span>
+
+                    <h3 id="destinationName">
+                        Presiona iniciar recorrido
+                    </h3>
+
+                    <p id="destinationAddress">
+                        Esperando indicaciones...
+                    </p>
                 </div>
+            </div>
+
+            <div class="voice-instruction" id="voiceInstruction">
+                🧭 Las instrucciones de navegación aparecerán aquí.
             </div>
 
             <div class="route-details">
@@ -818,20 +804,56 @@ button:active {
                 </div>
             </div>
 
-            <button class="finish" id="finishBtn"
-                onclick="finalizarVisita()">
-                ✓ FINALIZAR VISITA
-            </button>
+            <div class="navigation-buttons">
 
-            <button class="gps" onclick="activarGPS()">
-                📍 MI UBICACIÓN ACTUAL
-            </button>
+                <button class="start" id="startBtn"
+                    onclick="iniciarRecorrido()">
+                    ▶ INICIAR RECORRIDO
+                </button>
+
+                <button class="gps" onclick="activarGPS()">
+                    📍 ACTUALIZAR MI UBICACIÓN
+                </button>
+
+                <button class="voice" id="voiceBtn"
+                    onclick="activarVoz()">
+                    🔊 ACTIVAR INDICACIONES POR VOZ
+                </button>
+
+                <button class="finish" id="finishBtn"
+                    onclick="finalizarVisita()" disabled>
+                    ✓ CONFIRMAR VISITA AL CLIENTE
+                </button>
+
+            </div>
+
+            <p id="mensaje" class="navigation-message">
+                Inicia el recorrido para comenzar la navegación.
+            </p>
 
         </div>
     </div>
 
     <div class="client-list">
         <h3>📋 Lista de clientes</h3>
+
+        <div class="map-legend">
+            <div>
+                <span class="legend-dot blue-dot"></span>
+                Pendiente
+            </div>
+
+            <div>
+                <span class="legend-dot orange-dot"></span>
+                Siguiente visita
+            </div>
+
+            <div>
+                <span class="legend-dot green-dot"></span>
+                Visitado
+            </div>
+        </div>
+
         <div id="clientList"></div>
     </div>
 
@@ -841,227 +863,212 @@ button:active {
     Sistema de control y navegación de visitas
 </footer>
 
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-
-// ===================================
-// 1. CLIENTES DE EJEMPLO
-// REEMPLAZAR POR TUS CLIENTES REALES
-// ===================================
+// ==========================================
+// 1. CLIENTES
+// REEMPLAZA ESTOS DATOS POR LOS REALES
+// ==========================================
 
 const clientes = [
-    {
-        id: 1,
-        nombre: "Cliente 1",
-        direccion: "Santa Tecla",
-        lat: 13.6769,
-        lng: -89.2797
-    },
-    {
-        id: 2,
-        nombre: "Cliente 2",
-        direccion: "Colonia Escalón",
-        lat: 13.7022,
-        lng: -89.2471
-    },
-    {
-        id: 3,
-        nombre: "Cliente 3",
-        direccion: "San Salvador",
-        lat: 13.6929,
-        lng: -89.2182
-    },
-    {
-        id: 4,
-        nombre: "Cliente 4",
-        direccion: "Antiguo Cuscatlán",
-        lat: 13.6649,
-        lng: -89.2531
-    },
-    {
-        id: 5,
-        nombre: "Cliente 5",
-        direccion: "Santa Tecla",
-        lat: 13.6805,
-        lng: -89.2850
-    }
+    { id: 1, nombre: "Cliente 1", direccion: "Santa Tecla", lat: 13.6769, lng: -89.2797 },
+    { id: 2, nombre: "Cliente 2", direccion: "Colonia Escalón", lat: 13.7022, lng: -89.2471 },
+    { id: 3, nombre: "Cliente 3", direccion: "San Salvador", lat: 13.6929, lng: -89.2182 },
+    { id: 4, nombre: "Cliente 4", direccion: "Antiguo Cuscatlán", lat: 13.6649, lng: -89.2531 },
+    { id: 5, nombre: "Cliente 5", direccion: "Santa Tecla", lat: 13.6805, lng: -89.2850 }
 ];
 
-// ===================================
-// 2. ESTADO Y MAPA
-// ===================================
+// ==========================================
+// 2. VARIABLES DEL SISTEMA
+// ==========================================
 
-let visitados = JSON.parse(
-    localStorage.getItem("clientesVisitados") || "[]"
-);
+let visitados = [];
+
+try {
+    visitados = JSON.parse(localStorage.getItem("clientesVisitados") || "[]");
+    if (!Array.isArray(visitados)) visitados = [];
+} catch (error) {
+    visitados = [];
+}
 
 let ubicacionUsuario = null;
+let marcadorGPS = null;
 let marcadores = {};
 let ruta = null;
-let destinoActual = null;
-let posicionGPS = null;
+let watchGPS = null;
+let recorridoIniciado = false;
+let vozActiva = false;
+let calculandoRuta = false;
+let ultimaRutaGPS = null;
+let pasosRuta = [];
+let pasoActual = 0;
+let solicitudRuta = 0;
 
-const map = L.map('map').setView(
-    [13.6769, -89.2797], 13
+// ==========================================
+// 3. ELEMENTOS HTML
+// ==========================================
+
+const elemento = id => document.getElementById(id);
+
+function mostrarMensaje(mensaje) {
+    const caja = elemento("mensaje");
+    if (caja) caja.textContent = mensaje;
+}
+
+function mostrarInstruccion(mensaje) {
+    const caja = elemento("voiceInstruction");
+    if (caja) caja.textContent = "🧭 " + mensaje;
+}
+
+function hablar(mensaje) {
+    if (!vozActiva || !("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel();
+
+    const voz = new SpeechSynthesisUtterance(mensaje);
+    voz.lang = "es-SV";
+    voz.rate = 0.95;
+    voz.pitch = 1;
+
+    window.speechSynthesis.speak(voz);
+}
+
+// ==========================================
+// 4. MAPA SATELITAL
+// ==========================================
+
+const map = L.map("map").setView(
+    [13.6769, -89.2797],
+    14
 );
 
+// Capa satelital Esri
 L.tileLayer(
-    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     {
-        attribution: '&copy; OpenStreetMap'
+        attribution: "Tiles © Esri",
+        maxZoom: 19
     }
 ).addTo(map);
 
-let iconoGPS = L.divIcon({
-    className: '',
-    html: `<div style="
-        width:19px;
-        height:19px;
-        background:#2563eb;
-        border:4px solid white;
-        border-radius:50%;
-        box-shadow:0 0 0 8px #2563eb40;">
-    </div>`,
-    iconSize: [19,19],
-    iconAnchor: [9,9]
+// Etiquetas de calles sobre el satélite
+L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png",
+    {
+        attribution: "© OpenStreetMap © CARTO",
+        subdomains: "abcd",
+        maxZoom: 19
+    }
+).addTo(map);
+
+// Icono de ubicación GPS
+const iconoGPS = L.divIcon({
+    className: "",
+    html: `
+        <div style="
+            width:20px;
+            height:20px;
+            background:#2563eb;
+            border:4px solid white;
+            border-radius:50%;
+            box-shadow:0 0 0 8px #2563eb40;
+        "></div>
+    `,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
 });
 
-// ===================================
-// 3. OBTENER CLIENTE ACTUAL
-// ===================================
+// ==========================================
+// 5. CLIENTE ACTUAL
+// ==========================================
 
 function obtenerClienteActual() {
-    return clientes.find(
-        c => !visitados.includes(c.id)
-    );
+    return clientes.find(cliente => !visitados.includes(cliente.id));
 }
 
-// ===================================
-// 4. CREAR MARCADORES
-// ===================================
+// ==========================================
+// 6. COLORES DE MARCADORES
+// ==========================================
 
 function crearIcono(numero, estado) {
-
-    let contenido = estado === 'visited'
-        ? '✓'
-        : numero;
+    const contenido = estado === "visited" ? "✓" : numero;
 
     return L.divIcon({
-        className: '',
-        html: `<div class="marker ${estado}">
-            ${contenido}
-        </div>`,
-        iconSize: estado === 'actual'
-            ? [49,49]
-            : [32,32],
-        iconAnchor: estado === 'actual'
-            ? [24,24]
-            : [16,16]
+        className: "",
+        html: `<div class="marker ${estado}">${contenido}</div>`,
+        iconSize: estado === "actual" ? [49, 49] : [32, 32],
+        iconAnchor: estado === "actual" ? [24, 24] : [16, 16]
     });
 }
 
 function pintarMarcadores() {
+    const actual = obtenerClienteActual();
 
-    clientes.forEach((cliente, index) => {
-
-        const actual = obtenerClienteActual();
-
-        let estado;
+    clientes.forEach(cliente => {
+        let estado = "pending";
 
         if (visitados.includes(cliente.id)) {
-            estado = 'visited';
+            estado = "visited";
         } else if (actual && actual.id === cliente.id) {
-            estado = 'actual';
-        } else {
-            estado = 'pending';
+            estado = "actual";
         }
 
-        const icono = crearIcono(
-            cliente.id,
-            estado
-        );
-
         if (marcadores[cliente.id]) {
-            marcadores[cliente.id].setIcon(icono);
+            marcadores[cliente.id].setIcon(
+                crearIcono(cliente.id, estado)
+            );
         } else {
-
-            const marker = L.marker(
+            const marcador = L.marker(
                 [cliente.lat, cliente.lng],
-                { icon: icono }
+                { icon: crearIcono(cliente.id, estado) }
             ).addTo(map);
 
-            marker.bindPopup(
-                `<strong>${cliente.nombre}</strong><br>
-                ${cliente.direccion}`
+            marcador.bindPopup(
+                `<strong>${cliente.nombre}</strong><br>${cliente.direccion}`
             );
 
-            marcadores[cliente.id] = marker;
+            marcadores[cliente.id] = marcador;
         }
     });
 }
 
-// ===================================
-// 5. ACTUALIZAR PANEL
-// ===================================
+// ==========================================
+// 7. ACTUALIZAR LISTA DE CLIENTES
+// ==========================================
 
 function actualizarPanel() {
-
     const actual = obtenerClienteActual();
+    const lista = elemento("clientList");
 
-    const pendientes = clientes.length - visitados.length;
+    if (!lista) return;
 
-    document.getElementById('currentCount').textContent =
-        actual ? actual.id : '✓';
-
-    document.getElementById('pendingCount').textContent =
-        pendientes;
-
-    document.getElementById('visitedCount').textContent =
-        visitados.length;
-
-    const porcentaje = clientes.length
-        ? Math.round(visitados.length / clientes.length * 100)
-        : 100;
-
-    document.getElementById('progressText').textContent =
-        porcentaje + '%';
-
-    document.getElementById('progressBar').style.width =
-        porcentaje + '%';
-
-    const lista = document.getElementById('clientList');
-
-    lista.innerHTML = '';
+    lista.innerHTML = "";
 
     clientes.forEach(cliente => {
-
         const visitado = visitados.includes(cliente.id);
-
         const esActual = actual && actual.id === cliente.id;
 
         const color = visitado
-            ? '#16a765'
+            ? "#16a765"
             : esActual
-                ? '#f97316'
-                : '#1677e8';
+                ? "#f97316"
+                : "#1677e8";
 
-        const simbolo = visitado
-            ? '✓'
-            : cliente.id;
+        const simbolo = visitado ? "✓" : cliente.id;
 
         const estado = visitado
-            ? 'Visitado'
+            ? "Visitado"
             : esActual
-                ? 'Visitar ahora'
-                : 'Pendiente';
+                ? "Visitar ahora"
+                : "Pendiente";
 
         lista.innerHTML += `
             <div class="client-item"
-                style="${esActual ? 'border:2px solid #f97316' : ''}">
+                 style="${esActual ? "border:2px solid #f97316;" : ""}">
 
-                <div class="client-number"
-                    style="background:${color}">
+                <div class="client-number" style="background:${color}">
                     ${simbolo}
                 </div>
 
@@ -1073,38 +1080,90 @@ function actualizarPanel() {
                 <small style="color:${color};font-weight:bold">
                     ${estado}
                 </small>
-
             </div>
         `;
     });
 
-    const boton = document.getElementById('finishBtn');
+    const boton = elemento("finishBtn");
 
-    boton.disabled = !actual;
+    if (boton) {
+        boton.disabled = !actual || !recorridoIniciado;
+    }
 
     if (!actual) {
-        document.getElementById('destinationName').textContent =
-            '¡Ruta completada!';
+        elemento("destinationName").textContent = "¡Ruta completada!";
+        elemento("destinationAddress").textContent =
+            "Todos los clientes fueron visitados";
 
-        document.getElementById('destinationAddress').textContent =
-            'Todos los clientes fueron visitados';
+        elemento("distance").textContent = "0 km";
+        elemento("duration").textContent = "0 min";
 
-        document.getElementById('distance').textContent = '0 km';
-        document.getElementById('duration').textContent = '0 min';
+        mostrarInstruccion("¡Excelente! Has completado todas las visitas.");
+        mostrarMensaje("Todas las visitas han sido completadas.");
+
+        if (elemento("systemStatus")) {
+            elemento("systemStatus").textContent = "● Ruta completada";
+        }
+    } else {
+        elemento("destinationName").textContent = actual.nombre;
+        elemento("destinationAddress").textContent = actual.direccion;
     }
 }
 
-// ===================================
-// 6. NAVEGAR AL CLIENTE ACTUAL
-// ===================================
+// ==========================================
+// 8. DISTANCIA ENTRE DOS PUNTOS
+// ==========================================
+
+function distanciaMetros(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const rad = grados => grados * Math.PI / 180;
+
+    const dLat = rad(lat2 - lat1);
+    const dLng = rad(lng2 - lng1);
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(rad(lat1)) *
+        Math.cos(rad(lat2)) *
+        Math.sin(dLng / 2) ** 2;
+
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ==========================================
+// 9. INDICACIONES DE MANIOBRAS
+// ==========================================
+
+function textoManiobra(paso) {
+    const maniobra = paso.maneuver || {};
+    const tipo = maniobra.type || "";
+    const direccion = maniobra.modifier || "";
+
+    if (tipo === "depart") return "Continúa por esta vía.";
+    if (tipo === "arrive") return "Has llegado a tu destino.";
+    if (tipo === "turn") return `Gira ${direccion}.`;
+    if (tipo === "new name") return "Continúa por la nueva vía.";
+    if (tipo === "merge") return `Incorpórate hacia ${direccion}.`;
+    if (tipo === "on ramp") return "Incorpórate a la vía de acceso.";
+    if (tipo === "off ramp") return "Toma la salida.";
+    if (tipo === "fork") return `Mantente hacia ${direccion}.`;
+    if (tipo === "roundabout" || tipo === "rotary") {
+        return "Entra a la rotonda y sigue la salida indicada.";
+    }
+    if (tipo === "end of road") return `Al final de la calle gira ${direccion}.`;
+    if (tipo === "continue") return `Continúa hacia ${direccion}.`;
+
+    return "Continúa siguiendo la ruta.";
+}
+
+// ==========================================
+// 10. CALCULAR RUTA CON OSRM
+// ==========================================
 
 async function navegarAlActual() {
-
     const actual = obtenerClienteActual();
 
     if (!actual) {
-        destinoActual = null;
-
         if (ruta) {
             map.removeLayer(ruta);
             ruta = null;
@@ -1114,84 +1173,299 @@ async function navegarAlActual() {
         return;
     }
 
-    destinoActual = actual;
-
-    document.getElementById('destinationName').textContent =
-        actual.nombre;
-
-    document.getElementById('destinationAddress').textContent =
-        actual.direccion;
-
-    pintarMarcadores();
     actualizarPanel();
+    pintarMarcadores();
 
-    const origen = ubicacionUsuario || {
-        lat: map.getCenter().lat,
-        lng: map.getCenter().lng
-    };
+    if (!ubicacionUsuario) {
+        mostrarInstruccion("Esperando tu ubicación GPS para calcular la ruta.");
+        mostrarMensaje("Activa el GPS para obtener la ruta desde tu ubicación.");
+        return;
+    }
 
-    // Ruta real mediante OSRM
+    if (calculandoRuta) return;
 
-    const url =
-        `https://router.project-osrm.org/route/v1/driving/` +
-        `${origen.lng},${origen.lat};` +
-        `${actual.lng},${actual.lat}` +
-        `?overview=full&geometries=geojson`;
+    calculandoRuta = true;
+    const idSolicitud = ++solicitudRuta;
 
     try {
+        const origen = ubicacionUsuario;
+
+        const url =
+            `https://router.project-osrm.org/route/v1/driving/` +
+            `${origen.lng},${origen.lat};${actual.lng},${actual.lat}` +
+            `?overview=full&geometries=geojson&steps=true`;
 
         const response = await fetch(url);
-        const data = await response.json();
 
-        if (!data.routes || !data.routes.length) {
-            throw new Error('Ruta no encontrada');
+        if (!response.ok) {
+            throw new Error("No se pudo consultar el servicio de rutas.");
         }
 
-        // Evitar mostrar una ruta antigua
-        if (destinoActual?.id !== actual.id) return;
+        const data = await response.json();
+
+        if (idSolicitud !== solicitudRuta) return;
+
+        if (!data.routes || !data.routes.length) {
+            throw new Error("No se encontró una ruta para este destino.");
+        }
+
+        // Evitar dibujar una ruta hacia un cliente que ya cambió
+        if (obtenerClienteActual()?.id !== actual.id) return;
 
         const resultado = data.routes[0];
 
-        if (ruta) map.removeLayer(ruta);
+        if (ruta) {
+            map.removeLayer(ruta);
+        }
 
         ruta = L.geoJSON(resultado.geometry, {
             style: {
-                color: '#1677e8',
-                weight: 6,
-                opacity: 0.85
+                color: "#f97316",
+                weight: 7,
+                opacity: 0.9
             }
         }).addTo(map);
 
-        document.getElementById('distance').textContent =
-            (resultado.distance / 1000).toFixed(1) + ' km';
+        elemento("distance").textContent =
+            (resultado.distance / 1000).toFixed(1) + " km";
 
-        document.getElementById('duration').textContent =
-            Math.ceil(resultado.duration / 60) + ' min';
+        elemento("duration").textContent =
+            Math.ceil(resultado.duration / 60) + " min";
 
-        const bounds = L.latLngBounds(
-            [origen.lat, origen.lng],
-            [actual.lat, actual.lng]
-        );
+        pasosRuta = resultado.legs?.[0]?.steps || [];
+        pasoActual = 0;
 
-        map.fitBounds(bounds, { padding: [45,45] });
+        map.fitBounds(ruta.getBounds(), {
+            padding: [40, 40]
+        });
+
+        ultimaRutaGPS = {
+            lat: origen.lat,
+            lng: origen.lng
+        };
+
+        if (pasosRuta.length) {
+            const instruccion = textoManiobra(pasosRuta[0]);
+
+            mostrarInstruccion(instruccion);
+            hablar(instruccion);
+        } else {
+            mostrarInstruccion("Sigue la ruta marcada en el mapa.");
+        }
+
+        mostrarMensaje("Ruta calculada correctamente.");
 
     } catch (error) {
-
-        console.error('Error calculando ruta:', error);
-
-        document.getElementById('distance').textContent =
-            'No disponible';
-
-        document.getElementById('duration').textContent =
-            'No disponible';
+        console.error("Error calculando ruta:", error);
+        mostrarInstruccion("No se pudo calcular la ruta. Intenta actualizar tu ubicación.");
+        mostrarMensaje(error.message);
+    } finally {
+        calculandoRuta = false;
     }
 }
 
-// ===================================
-// 7. FINALIZAR VISITA
-// ===================================
+// ==========================================
+// 11. SEGUIR LAS INDICACIONES DE LA RUTA
+// ==========================================
+
+function actualizarIndicaciones() {
+    if (!ubicacionUsuario || !pasosRuta.length) return;
+
+    // Buscar el siguiente paso de la ruta
+    while (pasoActual < pasosRuta.length) {
+        const paso = pasosRuta[pasoActual];
+        const coordenadas = paso.maneuver?.location;
+
+        if (!coordenadas) {
+            pasoActual++;
+            continue;
+        }
+
+        const distancia = distanciaMetros(
+            ubicacionUsuario.lat,
+            ubicacionUsuario.lng,
+            coordenadas[1],
+            coordenadas[0]
+        );
+
+        if (distancia < 45) {
+            pasoActual++;
+            continue;
+        }
+
+        const instruccion = textoManiobra(paso);
+
+        mostrarInstruccion(
+            `${instruccion} En aproximadamente ${Math.round(distancia)} metros.`
+        );
+
+        return;
+    }
+
+    mostrarInstruccion("Continúa hasta llegar al cliente.");
+}
+
+// ==========================================
+// 12. ACTIVAR GPS
+// ==========================================
+
+function activarGPS() {
+    if (!navigator.geolocation) {
+        mostrarMensaje("Tu navegador no soporta geolocalización.");
+        return;
+    }
+
+    if (watchGPS !== null) {
+        navigator.geolocation.clearWatch(watchGPS);
+        watchGPS = null;
+    }
+
+    mostrarMensaje("Buscando señal GPS...");
+
+    watchGPS = navigator.geolocation.watchPosition(
+        position => {
+            const nuevaUbicacion = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            };
+
+            const cambioImportante = !ubicacionUsuario ||
+                distanciaMetros(
+                    ubicacionUsuario.lat,
+                    ubicacionUsuario.lng,
+                    nuevaUbicacion.lat,
+                    nuevaUbicacion.lng
+                ) > 35;
+
+            ubicacionUsuario = nuevaUbicacion;
+
+            if (!marcadorGPS) {
+                marcadorGPS = L.marker(
+                    [ubicacionUsuario.lat, ubicacionUsuario.lng],
+                    { icon: iconoGPS, zIndexOffset: 1000 }
+                ).addTo(map);
+
+                marcadorGPS.bindPopup("Tu ubicación actual");
+
+                map.setView(
+                    [ubicacionUsuario.lat, ubicacionUsuario.lng],
+                    16
+                );
+            } else {
+                marcadorGPS.setLatLng([
+                    ubicacionUsuario.lat,
+                    ubicacionUsuario.lng
+                ]);
+            }
+
+            if (elemento("gpsIndicator")) {
+                elemento("gpsIndicator").textContent = "📍 GPS conectado";
+            }
+
+            mostrarMensaje("Ubicación GPS actualizada.");
+
+            if (recorridoIniciado && cambioImportante) {
+                navegarAlActual();
+            } else if (recorridoIniciado) {
+                actualizarIndicaciones();
+            }
+        },
+
+        error => {
+            console.error("Error GPS:", error);
+
+            let mensaje = "No se pudo obtener tu ubicación.";
+
+            if (error.code === 1) {
+                mensaje = "Permite el acceso a la ubicación en tu navegador.";
+            } else if (error.code === 2) {
+                mensaje = "No se pudo determinar tu ubicación. Verifica el GPS.";
+            } else if (error.code === 3) {
+                mensaje = "Se agotó el tiempo de espera del GPS. Intenta nuevamente.";
+            }
+
+            mostrarMensaje(mensaje);
+
+            if (elemento("gpsIndicator")) {
+                elemento("gpsIndicator").textContent = "📍 GPS sin señal";
+            }
+        },
+
+        {
+            enableHighAccuracy: true,
+            maximumAge: 3000,
+            timeout: 20000
+        }
+    );
+}
+
+// ==========================================
+// 13. ACTIVAR VOZ
+// ==========================================
+
+function activarVoz() {
+    if (!("speechSynthesis" in window)) {
+        mostrarMensaje("Tu navegador no permite indicaciones por voz.");
+        return;
+    }
+
+    vozActiva = !vozActiva;
+
+    const boton = elemento("voiceBtn");
+
+    if (vozActiva) {
+        boton.textContent = "🔇 DESACTIVAR INDICACIONES POR VOZ";
+        hablar("Indicaciones por voz activadas.");
+    } else {
+        boton.textContent = "🔊 ACTIVAR INDICACIONES POR VOZ";
+        window.speechSynthesis.cancel();
+    }
+}
+
+// ==========================================
+// 14. INICIAR RECORRIDO
+// ==========================================
+
+function iniciarRecorrido() {
+    const actual = obtenerClienteActual();
+
+    if (!actual) {
+        mostrarMensaje("Ya completaste todas las visitas.");
+        return;
+    }
+
+    recorridoIniciado = true;
+
+    if (elemento("startBtn")) {
+        elemento("startBtn").textContent = "✓ RECORRIDO INICIADO";
+        elemento("startBtn").disabled = true;
+    }
+
+    if (elemento("systemStatus")) {
+        elemento("systemStatus").textContent = "● Navegación en curso";
+    }
+
+    actualizarPanel();
+
+    mostrarMensaje("Recorrido iniciado. Buscando tu ubicación GPS...");
+    mostrarInstruccion("Obteniendo tu ubicación para comenzar.");
+
+    activarGPS();
+
+    if (vozActiva) {
+        hablar(`Comenzamos el recorrido. Tu primer destino es ${actual.nombre}.`);
+    }
+}
+
+// ==========================================
+// 15. CONFIRMAR VISITA
+// ==========================================
 
 function finalizarVisita() {
+    if (!recorridoIniciado) {
+        mostrarMensaje("Primero debes iniciar el recorrido.");
+        return;
+    }
 
     const actual = obtenerClienteActual();
 
@@ -1203,103 +1477,67 @@ function finalizarVisita() {
 
     if (!confirmar) return;
 
-    // Guardar cliente visitado
     visitados.push(actual.id);
 
     localStorage.setItem(
-        'clientesVisitados',
+        "clientesVisitados",
         JSON.stringify(visitados)
     );
 
-    // Actualizar colores
-    pintarMarcadores();
+    // Eliminar ruta anterior
+    if (ruta) {
+        map.removeLayer(ruta);
+        ruta = null;
+    }
 
-    // Actualizar estadísticas
+    pasosRuta = [];
+    pasoActual = 0;
+    ultimaRutaGPS = null;
+
+    pintarMarcadores();
     actualizarPanel();
 
     if (!obtenerClienteActual()) {
+        mostrarInstruccion("¡Felicitaciones! Terminaste todas las visitas.");
+        hablar("Felicitaciones. Has completado todas las visitas.");
 
-        if (ruta) {
-            map.removeLayer(ruta);
-            ruta = null;
+        if (elemento("startBtn")) {
+            elemento("startBtn").textContent = "✓ RUTA COMPLETADA";
         }
 
-        alert('🎉 ¡Excelente! Has completado todas las visitas.');
+        if (elemento("systemStatus")) {
+            elemento("systemStatus").textContent = "● Ruta completada";
+        }
+
+        if (watchGPS !== null) {
+            navigator.geolocation.clearWatch(watchGPS);
+            watchGPS = null;
+        }
 
         return;
     }
 
-    // Activar automáticamente el siguiente
+    const siguiente = obtenerClienteActual();
+
+    mostrarMensaje(`Visita confirmada. Siguiente destino: ${siguiente.nombre}.`);
+    mostrarInstruccion(`Siguiente destino: ${siguiente.nombre}.`);
+
+    hablar(`Visita confirmada. Ahora dirígete a ${siguiente.nombre}.`);
+
     navegarAlActual();
 }
 
-// ===================================
-// 8. GPS EN TIEMPO REAL
-// ===================================
-
-function activarGPS() {
-
-    if (!navigator.geolocation) {
-        alert('Tu navegador no soporta GPS.');
-        return;
-    }
-
-    navigator.geolocation.watchPosition(
-
-        position => {
-
-            ubicacionUsuario = {
-                lat: position.coords.latitude,
-                lng: position.coords.longitude
-            };
-
-            if (!posicionGPS) {
-
-                posicionGPS = L.marker(
-                    [ubicacionUsuario.lat, ubicacionUsuario.lng],
-                    { icon: iconoGPS }
-                ).addTo(map);
-
-            } else {
-
-                posicionGPS.setLatLng([
-                    ubicacionUsuario.lat,
-                    ubicacionUsuario.lng
-                ]);
-            }
-
-            // Actualizar ruta cuando cambia la posición
-            navegarAlActual();
-
-        },
-
-        error => {
-
-            alert(
-                'No se pudo obtener tu ubicación. ' +
-                'Verifica que tengas activado el GPS.'
-            );
-
-            console.error(error);
-        },
-
-        {
-            enableHighAccuracy: true,
-            maximumAge: 5000,
-            timeout: 15000
-        }
-    );
-}
-
-// ===================================
-// 9. INICIAR SISTEMA
-// ===================================
+// ==========================================
+// 16. INICIO DEL SISTEMA
+// ==========================================
 
 pintarMarcadores();
 actualizarPanel();
-navegarAlActual();
+
+mostrarInstruccion("Presiona INICIAR RECORRIDO para comenzar.");
 
 </script>
+
 
 </body>
 </html>
