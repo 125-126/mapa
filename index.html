@@ -1214,6 +1214,24 @@ body {
     margin: 0 !important;
 }
 
+
+/* Ficha moderna de tarjetas/clientes */
+.popup-tarjetas { width: min(300px, 78vw); font-family: Arial, sans-serif; color:#172033; }
+.popup-tarjetas-titulo { margin: -2px -2px 12px; padding: 11px 12px; border-radius: 12px; background: linear-gradient(135deg,#102a43,#1d4e89); color:#fff; font-weight:800; font-size:12px; letter-spacing:.35px; }
+.popup-tarjeta { padding:12px; margin:0 0 10px; border:1px solid #e3e8ef; border-radius:14px; background:#fff; box-shadow:0 3px 12px rgba(15,23,42,.07); display:flex; flex-direction:column; gap:7px; }
+.popup-tarjeta:last-child { margin-bottom:2px; }
+.popup-tarjeta-nombre { font-size:15px; font-weight:900; line-height:1.25; color:#132238; }
+.popup-tarjeta-meta { display:flex; flex-wrap:wrap; gap:6px; }
+.popup-chip { display:inline-flex; align-items:center; border-radius:999px; padding:5px 8px; font-size:10px; line-height:1.2; font-weight:800; background:#f1f5f9; color:#334155; }
+.popup-chip-tarjeta { background:#e0f2fe; color:#075985; }
+.popup-chip-codigo { background:#f1f5f9; color:#475569; }
+.popup-estado { display:inline-flex; align-self:flex-start; padding:5px 9px; border-radius:999px; font-size:10px; font-weight:900; background:#fff7ed; }
+.popup-estado-completado { background:#dcfce7; color:#166534 !important; }
+.popup-tarjeta button { width:100%; border:0; border-radius:11px; padding:11px 10px; margin-top:3px; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-size:12px; font-weight:900; letter-spacing:.3px; box-shadow:0 4px 10px rgba(234,88,12,.25); cursor:pointer; transition:transform .15s,filter .15s; }
+.popup-tarjeta button:hover { filter:brightness(1.07); transform:translateY(-1px); }
+.popup-tarjeta button:disabled { background:#16a34a; box-shadow:none; cursor:default; }
+@media(max-width:600px) { .popup-tarjetas { width:min(290px,76vw); } .popup-tarjeta-nombre { font-size:14px; } }
+
 /* Zoom de Leaflet */
 .leaflet-control-zoom {
     margin-bottom: 75px !important;
@@ -2286,71 +2304,54 @@ function crearIconoGrupo(grupo) {
 }
 
 
-// Construir la ventana que muestra todas las tarjetas
+// Construir una ficha de cliente más clara y visual al tocar el marcador.
 function crearPopupTarjetas(grupo) {
-
     const contenedor = document.createElement("div");
     contenedor.className = "popup-tarjetas";
 
     const titulo = document.createElement("div");
     titulo.className = "popup-tarjetas-titulo";
-
-    titulo.textContent =
-        "CLIENTE " + grupo.codigo_cliente +
-        " · " + grupo.tarjetas.length + " TARJETA(S)";
-
+    titulo.textContent = "CLIENTE " + grupo.codigo_cliente + " · " + grupo.tarjetas.length + " TARJETA(S)";
     contenedor.appendChild(titulo);
 
     grupo.tarjetas.forEach(cliente => {
-
         const visitado = visitados.includes(cliente.id);
-
         const fila = document.createElement("div");
         fila.className = "popup-tarjeta";
 
-        const nombre = document.createElement("strong");
-        nombre.textContent = cliente.nombre || "Sin nombre";
+        const nombre = document.createElement("div");
+        nombre.className = "popup-tarjeta-nombre";
+        nombre.textContent = cliente.nombre || "Cliente sin nombre";
 
-        const datos = document.createElement("small");
-
-        datos.textContent =
-            "Orden: " + (cliente.orden_bloque ?? "—") +
-            " | Tarjeta: " + (cliente.tarjeta ?? "—");
-
-        const codigo = document.createElement("small");
-        codigo.textContent = "Código: " + grupo.codigo_cliente;
+        const meta = document.createElement("div");
+        meta.className = "popup-tarjeta-meta";
+        const orden = document.createElement("span");
+        orden.className = "popup-chip";
+        orden.textContent = "ORDEN " + (cliente.orden_bloque ?? "—");
+        const tarjeta = document.createElement("span");
+        tarjeta.className = "popup-chip popup-chip-tarjeta";
+        tarjeta.textContent = "TARJETA " + (cliente.tarjeta ?? "—");
+        const codigo = document.createElement("span");
+        codigo.className = "popup-chip popup-chip-codigo";
+        codigo.textContent = "CÓDIGO " + grupo.codigo_cliente;
+        meta.append(orden, tarjeta, codigo);
 
         const estado = document.createElement("span");
-        estado.className = "popup-estado";
-        estado.style.color = visitado ? "#16a34a" : "#d97706";
-        estado.textContent = visitado
-            ? "✓ VISITA COMPLETADA"
-            : "● PENDIENTE";
+        estado.className = "popup-estado" + (visitado ? " popup-estado-completado" : "");
+        estado.style.color = visitado ? "#16a34a" : "#c2410c";
+        estado.textContent = visitado ? "✓ COBRO / VISITA COMPLETADA" : "● PENDIENTE";
 
         const boton = document.createElement("button");
         boton.type = "button";
-        boton.textContent = visitado
-            ? "VISITA COMPLETADA"
-            : "TRABAJAR ESTA TARJETA";
-
+        boton.textContent = visitado ? "✓ COMPLETADA" : "TRABAJAR ESTA TARJETA  ›";
         boton.disabled = visitado;
+        boton.addEventListener("click", function() { seleccionarTarjeta(cliente); });
 
-        boton.addEventListener("click", function() {
-            seleccionarTarjeta(cliente);
-        });
-
-        fila.appendChild(nombre);
-        fila.appendChild(datos);
-        fila.appendChild(codigo);
-        fila.appendChild(estado);
-        fila.appendChild(boton);
-
+        fila.append(nombre, meta, estado, boton);
         contenedor.appendChild(fila);
     });
-
     return contenedor;
 }
-
 
 
 function abrirConsultaTarjeta(cliente) {
